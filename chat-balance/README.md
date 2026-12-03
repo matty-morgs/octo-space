@@ -1,6 +1,14 @@
-# Chat · visual balance (stress test)
+# Chat · stress tests
 
-Live: https://matty-morgs.github.io/octo-space/chat-balance/
+Live: https://matty-morgs.github.io/octo-space/chat-balance/ (v2) · v1: https://matty-morgs.github.io/octo-space/chat-balance/v1.html
+
+## v2 · agent-heavy room (index.html)
+
+The main page is now the Release train room: 26 messages, 24 from agents, with As today / Proposed / Proposed + bubbles. Source: [AG2] Product page "↳ Chat / Agent-heavy room · stress test v2" (`2463:2`). The room script lives in `v2/room.json` and in a hidden text node on that page (`2464:37`); the frames are built from it with the library message rows plus the proposed components in "Components · proposed (agent-heavy chat)".
+
+Renders in `v2/img/`: `*_base.png` (chrome, with the timeline kept in layout at 0% opacity so the composer stays put), `*_ovl_today|proposed.png` (header + jump pill / Activity bar, matted with `tools/matte.py`), and `*_tl_<mode>.png` (timelines, 2×). Jump targets and timeline heights are at the top of the script in `index.html`.
+
+The first stress test (UI bugs room) is kept as `v1.html`.
 
 This page is the standing stress test for the chat. It shows a busy, real room on desktop and mobile. Update it whenever chat or app changes land.
 
