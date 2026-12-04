@@ -42,7 +42,8 @@ a{color:inherit}
 .jump{position:absolute;border:0;padding:0;background:transparent;border-radius:16px;cursor:pointer}
 .jump:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .desk-fit{position:relative}
-.desk{width:1440px;height:1024px;background-image:url(v2/img/desk_base.png);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(27,25,25,.08),0 12px 40px rgba(27,25,25,.08);transform-origin:top left}
+.desk{width:1440px;height:1024px;background-image:url(v2/img/desk_base.png),url(v2/img/desk_base_off.png);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(27,25,25,.08),0 12px 40px rgba(27,25,25,.08);transform-origin:top left}
+.desk.icons-off{background-image:url(v2/img/desk_base_off.png)}
 .panel{position:absolute;left:343px;top:8px;width:1089px;height:1008px;border-radius:8px;overflow:hidden}
 .desk .scroll{left:25px;top:1px;width:1039px;height:854px}
 .desk .scroll .pad{height:88px}
@@ -67,13 +68,17 @@ a{color:inherit}
 <header class="top">
   <div>
     <h1>Chat · agent-heavy room</h1>
-    <p>Stress test v2: a release room where agents do most of the talking. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Compare how it reads today with the proposal. Scroll the chats; tap the pill at the top to jump.</p>
+    <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others, so you can see any version with or without room icons in the sidebar. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Compare how it reads today with the proposal. Scroll the chats; tap the pill at the top to jump.</p>
   </div>
   <div class="controls">
     <div class="seg" role="group" aria-label="Version">
       <button aria-pressed="false" data-mode="today">As today</button>
       <button aria-pressed="true" data-mode="proposed">Proposed</button>
       <button aria-pressed="false" data-mode="bubbles">Proposed + bubbles</button>
+    </div>
+    <div class="seg" role="group" aria-label="Room icons in the sidebar">
+      <button aria-pressed="true" data-icons="on">Room icons on</button>
+      <button aria-pressed="false" data-icons="off">Room icons off</button>
     </div>
     <div class="seg" role="group" aria-label="Show">
       <button aria-pressed="true" data-show="both">Both</button>
@@ -120,6 +125,8 @@ a{color:inherit}
   <div><b>4 · People stand out</b><span>Agent names drop to grey; people’s names stay bold ink. A message for you gets a pale blue tint with a blue edge. Message text stays full strength, so long reports remain easy to read. Try “Proposed + bubbles”: bubbles make every message bigger without making people easier to spot.</span></div>
   <div><b>5 · Finding your place</b><span>The jump pill (desktop) and the Activity bar (phone) lead with why to look: “Igor mentioned you · 2 asks for you · 26 new”. Tap it to go to the most important message first. A Catch up summary sits at the unread line.</span></div>
   <div><b>6 · Real-size room</b><span>Desktop: about 9 screens of scrolling as today, about 4½ proposed. Phone: about 8½ screens as today, about 5½ proposed.</span></div>
+  <h2>Sidebar</h2>
+  <div><b>Room icons on or off</b><span>Off hides the room marks in the desktop sidebar, Starred included. People and agents keep their faces, and rows keep their height so nothing shifts. Press I to flip it.</span></div>
   <h2>Mark’s points</h2>
   <div><b>Top of the room</b><span>Room mark, name, who created it and when, and Invite people, all from the library.</span></div>
   <div><b>Joins and invites</b><span>Back-to-back joins and invites become one row with faces: “qingyun invited Vidhu Tanwar, Mark, Matt Morgan and 1 agent · all joined”. Tap to see each event. As today shows the nine separate rows.</span></div>
@@ -149,9 +156,16 @@ function seg(attr, apply){
     apply(b.dataset[attr]);
   }));
 }
-seg('mode', setMode);
-seg('show', v=>{ el('stage').dataset.show=v; });
-setMode('proposed');
+const state={mode:'proposed',icons:'on',show:'both'};
+const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
+function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u); document.querySelectorAll('.seg button').forEach(b=>{ for(const k of ['mode','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
+function applyIcons(){ el('desk').classList.toggle('icons-off', state.icons==='off'); }
+function applyShow(){ el('stage').dataset.show=state.show; }
+seg('mode', v=>{ state.mode=v; setMode(v); sync(); });
+seg('icons', v=>{ state.icons=v; applyIcons(); sync(); });
+seg('show', v=>{ state.show=v; applyShow(); sync(); });
+document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='i'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ state.icons=state.icons==='on'?'off':'on'; applyIcons(); sync(); } });
+setMode(state.mode); applyIcons(); applyShow(); sync();
 (function(){
   const fit=el('deskFit'), desk=el('desk');
   const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };
