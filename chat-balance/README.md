@@ -8,6 +8,10 @@ The main page is now the Release train room: 26 messages, 24 from agents, with A
 
 Renders in `v2/img/`: `*_base.png` (chrome, with the timeline kept in layout at 0% opacity so the composer stays put), `*_ovl_today|proposed.png` (header + jump pill / Activity bar, matted with `tools/matte.py`), and `*_tl_<mode>.png` (timelines, 2×). Jump targets and timeline heights are at the top of the script in `index.html`.
 
+Expanding: each timeline also has an `_open` render (every long message and agent run open, built as the "expanded (prototype)" frames). `v2/layout.json` (also inlined in `index.html`) holds each group's top and its Show more / agent run controls; the page slices the collapsed render at those groups and swaps in the open slice on click.
+
+Sidebar collapsed: `desk_base_rail.png`, `*_wide.png` timelines (1318 wide) and `desk_ovl_*_wide.png` (from "Desktop · Release train · proposed · sidebar collapsed (rail)"). The layout data is the same at both widths.
+
 The first stress test (UI bugs room) is kept as `v1.html`.
 
 This page is the standing stress test for the chat. It shows a busy, real room on desktop and mobile. Update it whenever chat or app changes land.

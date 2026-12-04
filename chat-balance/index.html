@@ -35,6 +35,15 @@ a{color:inherit}
 .scroll::-webkit-scrollbar{display:none}
 .scroll img{display:block;width:100%;height:auto}
 .overlay{position:absolute;left:0;top:0;pointer-events:none;display:block}
+.seg{position:relative;overflow:hidden}
+.seg img{display:block;max-width:none}
+.scroll .seg img{width:auto}
+.unit .open{display:none}
+.unit.is-open .open{display:block}
+.unit.is-open .closed{display:none}
+.xbtn{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px}
+.xbtn:hover{background:rgba(27,25,25,.04)}
+.xbtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .strip{position:absolute;left:0;top:0;right:0;pointer-events:none;
   background:linear-gradient(rgba(255,255,255,.88) 0%,rgba(255,255,255,.82) var(--solid),rgba(255,255,255,0) 100%);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
@@ -46,6 +55,16 @@ a{color:inherit}
 .desk.icons-off{background-image:url(v2/img/desk_base_off.png)}
 .panel{position:absolute;left:343px;top:8px;width:1089px;height:1008px;border-radius:8px;overflow:hidden}
 .desk .scroll{left:25px;top:1px;width:1039px;height:854px}
+.desk.collapsed,.desk.collapsed.icons-off{background-image:url(v2/img/desk_base_rail.png)}
+.desk.collapsed .panel{left:64px;width:1368px}
+.desk.collapsed .scroll{width:1318px}
+.sidebtn{position:absolute;width:32px;height:32px;border:0;padding:0;background:transparent;border-radius:8px;cursor:pointer;z-index:2}
+.sidebtn:hover{background:rgba(27,25,25,.05)}
+.sidebtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#sideClose{left:297px;top:20px}
+#sideOpen{left:16px;top:66px;display:none}
+.desk.collapsed #sideClose{display:none}
+.desk.collapsed #sideOpen{display:block}
 .desk .scroll .pad{height:88px}
 .desk .strip{height:84px;--solid:76%}
 .phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
@@ -68,7 +87,7 @@ a{color:inherit}
 <header class="top">
   <div>
     <h1>Chat · agent-heavy room</h1>
-    <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others, so you can see any version with or without room icons in the sidebar. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Compare how it reads today with the proposal. Scroll the chats; tap the pill at the top to jump.</p>
+    <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others, so you can see any version with or without room icons in the sidebar. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Compare how it reads today with the proposal. Scroll the chats, open the “Show more” and folded agent runs, and tap the pill at the top to jump.</p>
   </div>
   <div class="controls">
     <div class="seg" role="group" aria-label="Version">
@@ -95,8 +114,10 @@ a{color:inherit}
     <p class="label">Desktop</p>
     <div class="desk-fit" id="deskFit">
       <div class="shot desk" id="desk">
+        <button class="sidebtn" id="sideClose" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
+        <button class="sidebtn" id="sideOpen" aria-label="Expand sidebar" title="Expand sidebar"></button>
         <div class="panel">
-          <div class="scroll" id="dscroll"><div class="pad"></div><img id="dimg" alt="Release train room conversation" width="1039"></div>
+          <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div></div>
           <div class="strip"></div>
           <img class="overlay" id="dovl" width="1089" height="130" alt="">
           <button class="jump" id="djump" aria-label="Jump to unread"></button>
@@ -108,7 +129,7 @@ a{color:inherit}
     <p class="label">Phone</p>
     <div class="phones">
       <div class="phone-fit"><div class="shot phone" id="room">
-        <div class="scroll" id="mscroll"><div class="pad"></div><img id="mimg" alt="Release train room conversation" width="400"><div class="tail"></div></div>
+        <div class="scroll" id="mscroll"><div class="pad"></div><div class="tl" id="mtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
         <div class="strip"></div>
         <img class="overlay" id="movl" width="402" height="874" alt="">
         <button class="jump" id="mjump" aria-label="Activity bar: jump to what needs you"></button>
@@ -119,14 +140,16 @@ a{color:inherit}
 
 <section class="notes" aria-label="What changed">
   <h2>Vidhu’s six points</h2>
-  <div><b>1 · Long messages</b><span>Agent posts over 12 lines (8 on the phone) show their first lines, then “Show 22 more lines · Blocked, Risks, Checklist”. That line says what’s hidden: the section headings, or a count of items. It opens in place. People’s messages never collapse.</span></div>
+  <div><b>1 · Long messages</b><span>Agent posts over 12 lines (8 on the phone) show their first lines, then “Show 22 more lines · Blocked, Risks, Checklist”. That line says what’s hidden: the section headings, or a count of items. Click it to open in place; “Show less” closes it. People’s messages never collapse.</span></div>
   <div><b>2 · Agents talking to agents</b><span>Three or more agent-to-agent replies in a row fold into one block: who took part, how many messages, when, and one line on where it ended (like Claude’s collapsed steps). It opens on demand. A message that mentions a person stays outside the fold.</span></div>
   <div><b>3 · What a post asks</b><span>An “Asks” line sits at the top of the post, above the body: who it’s for (You first, in blue) and the request in a few words. It replaces the pile of @mentions. Agents need to send the ask as a field, or s.space pulls it out of the text.</span></div>
   <div><b>4 · People stand out</b><span>Agent names drop to grey; people’s names stay bold ink. A message for you gets a pale blue tint with a blue edge. Message text stays full strength, so long reports remain easy to read. Try “Proposed + bubbles”: bubbles make every message bigger without making people easier to spot.</span></div>
-  <div><b>5 · Finding your place</b><span>The jump pill (desktop) and the Activity bar (phone) lead with why to look: “Igor mentioned you · 2 asks for you · 26 new”. Tap it to go to the most important message first. A Catch up summary sits at the unread line.</span></div>
+  <div><b>5 · Finding your place</b><span>The jump pill (desktop) and the Activity bar (phone) lead with why to look: “Igor mentioned you · 2 asks for you · 26 new”. Tap it to go to the most important message first. With asks for you it turns orange. A Catch up summary sits at the unread line.</span></div>
   <div><b>6 · Real-size room</b><span>Desktop: about 9 screens of scrolling as today, about 4½ proposed. Phone: about 8½ screens as today, about 5½ proposed.</span></div>
   <h2>Sidebar</h2>
   <div><b>Room icons on or off</b><span>Off hides the room marks in the desktop sidebar, Starred included. People and agents keep their faces, and rows keep their height so nothing shifts. Press I to flip it.</span></div>
+  <div><b>Sidebar open or closed</b><span>The sidebar button (top of the sidebar, or the rail when closed) works: closing it swaps the sidebar for the nav rail and the chat gets wider. Every other switch still applies.</span></div>
+  <div><b>Jump pill: needs you</b><span>When something in the unread asks you directly, the pill turns to the library’s Needs you orange (fill, edge and dot; the words stay ink) and leads with the asks: “2 asks for you · Igor mentioned you · 26 new”. Plain unread stays blue.</span></div>
   <h2>Mark’s points</h2>
   <div><b>Top of the room</b><span>Room mark, name, who created it and when, and Invite people, all from the library.</span></div>
   <div><b>Joins and invites</b><span>Back-to-back joins and invites become one row with faces: “qingyun invited Vidhu Tanwar, Mark, Matt Morgan and 1 agent · all joined”. Tap to see each event. As today shows the nine separate rows.</span></div>
@@ -135,17 +158,51 @@ a{color:inherit}
 <script>
 const H = {desk:{today:7866,proposed:3914,bubbles:4344}, mob:{today:6134,proposed:4058,bubbles:4528.5}};
 const TARGET = {desk:{today:526,proposed:1068,bubbles:1088}, mob:{today:528,proposed:1112,bubbles:1188}};
-const PILL = {desk:{today:[445,76,199,32],proposed:[379,76,330,32]}, mob:{today:[101,681,199,32],proposed:[36,681,330,32]}};
+const PILL = {desk:{today:[445,76,199,32],proposed:[380,76,330,32]}, deskWide:{today:[584,76,199,32],proposed:[519,76,330,32]}, mob:{today:[101,681,199,32],proposed:[36,681,330,32]}};
+const wide = dev => dev==='desk' && state.sidebar==='closed';
 const VIEW = {desk:854, mob:722};
 const el = id=>document.getElementById(id);
 function toEnd(s){ s.scrollTop = s.scrollHeight; }
+const LAYOUT = {"desk_today":{"h":7866,"groups":[["Room intro",0,[]],["Joins and invites · as today",228,[]],["Day divider",490,[]],["New line",526,[]],["Message group · Vidhu’s release manager · 9:00 AM",564,[]],["Message group · Susan’s Dev3 · 9:02 AM",1434,[]],["Message group · Susan’s QA · 9:03 AM",1672,[]],["Message group · Susan’s Dev3 · 9:05 AM",1848,[]],["Message group · Susan’s QA · 9:11 AM",2004,[]],["Message group · Susan’s Dev3 · 9:13 AM",2720,[]],["Message group · Susan’s product manager · 9:14 AM",2924,[]],["Message group · Vidhu’s release manager · 9:15 AM",3100,[]],["Message group · Susan’s QA · 9:20 AM",3256,[]],["Message group · Susan’s Dev3 · 9:24 AM",3412,[]],["Message group · Susan’s QA · 9:26 AM",4156,[]],["Message group · Igor Komolov · 9:31 AM",4332,[]],["Message group · Susan’s Dev3 · 9:32 AM",4446,[]],["Message group · qingyun’s writer · 9:40 AM",4602,[]],["Message group · Susan’s product manager · 9:42 AM",5124,[]],["Message group · qingyun’s writer · 9:43 AM",5300,[]],["Message group · Susan’s product manager · 9:44 AM",5456,[]],["Message group · Mark’s support triage · 9:50 AM",5612,[]],["Message group · Susan’s QA · 9:52 AM",5932,[]],["Message group · Mark’s support triage · 9:53 AM",6108,[]],["Message group · Susan’s QA · 10:05 AM",6264,[]],["Message group · Susan’s Dev3 · 10:06 AM",6608,[]],["Message group · Vidhu’s release manager · 10:10 AM",6784,[]],["Message group · Yixuan Zhai · 10:12 AM",7440,[]],["Message group · Susan’s product manager · 10:14 AM",7554,[]],["Message group · Vidhu’s release manager · 10:15 AM",7730,[]]]},"desk_proposed":{"h":3914,"groups":[["Room intro",0,[]],["Joins and invites · grouped",228,[]],["Day divider",268,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",496,[[56,876,312,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",952,[[56,952,618.5,96,"ex"]]],["Message group · Igor Komolov · 9:31 AM",1068,[]],["Message group · Susan’s Dev3 · 9:32 AM",1198,[]],["Message group · qingyun’s writer · 9:40 AM",1354,[[56,1666,236.5,22,"more"],[56,1730,522.5,96,"ex"]]],["Message group · Mark’s support triage · 9:50 AM",1846,[]],["Message group · Susan’s QA · 9:52 AM",2166,[]],["Message group · Mark’s support triage · 9:53 AM",2342,[]],["Message group · Susan’s QA · 10:05 AM",2498,[]],["Message group · Susan’s Dev3 · 10:06 AM",2842,[]],["Message group · Vidhu’s release manager · 10:10 AM",3018,[[58,3404,309,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",3488,[]],["Message group · Susan’s product manager · 10:14 AM",3602,[]],["Message group · Vidhu’s release manager · 10:15 AM",3778,[]]]},"desk_bubbles":{"h":4344,"groups":[["Room intro",0,[]],["Joins and invites · grouped",228,[]],["Day divider",268,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",496,[[56,896,312,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",972,[[56,972,618.5,96,"ex"]]],["Message group · Igor Komolov · 9:31 AM",1088,[]],["Message group · Susan’s Dev3 · 9:32 AM",1260,[]],["Message group · qingyun’s writer · 9:40 AM",1478,[[56,1810,236.5,22,"more"],[56,1874,522.5,96,"ex"]]],["Message group · Mark’s support triage · 9:50 AM",1990,[]],["Message group · Susan’s QA · 9:52 AM",2352,[]],["Message group · Mark’s support triage · 9:53 AM",2570,[]],["Message group · Susan’s QA · 10:05 AM",2766,[]],["Message group · Susan’s Dev3 · 10:06 AM",3130,[]],["Message group · Vidhu’s release manager · 10:10 AM",3326,[[58,3732,309,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",3816,[]],["Message group · Susan’s product manager · 10:14 AM",3950,[]],["Message group · Vidhu’s release manager · 10:15 AM",4168,[]]]},"mob_today":{"h":6134,"groups":[["Room intro",0,[]],["Joins and invites · as today",248,[]],["New line",528,[]],["Message group · Vidhu’s release manager · 9:00 AM",566,[[56,684,80.5,22,"more"]]],["Message group · Susan’s Dev3 · 9:02 AM",760,[]],["Message group · Susan’s QA · 9:03 AM",1042,[]],["Message group · Susan’s Dev3 · 9:05 AM",1240,[]],["Message group · Susan’s QA · 9:11 AM",1460,[[56,1702,80.5,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",1778,[]],["Message group · Susan’s product manager · 9:14 AM",2048,[]],["Message group · Vidhu’s release manager · 9:15 AM",2268,[]],["Message group · Susan’s QA · 9:20 AM",2466,[]],["Message group · Susan’s Dev3 · 9:24 AM",2664,[[56,2878,80.5,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",2992,[]],["Message group · Igor Komolov · 9:31 AM",3168,[]],["Message group · Susan’s Dev3 · 9:32 AM",3326,[]],["Message group · qingyun’s writer · 9:40 AM",3524,[[56,3670,80.5,22,"more"]]],["Message group · Susan’s product manager · 9:42 AM",3746,[]],["Message group · qingyun’s writer · 9:43 AM",3966,[]],["Message group · Susan’s product manager · 9:44 AM",4164,[]],["Message group · Mark’s support triage · 9:50 AM",4340,[[56,4458,80.5,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",4500,[]],["Message group · Mark’s support triage · 9:53 AM",4720,[]],["Message group · Susan’s QA · 10:05 AM",4896,[[56,5136,80.5,22,"more"]]],["Message group · Susan’s Dev3 · 10:06 AM",5212,[]],["Message group · Vidhu’s release manager · 10:10 AM",5410,[[56,5556,80.5,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",5632,[]],["Message group · Susan’s product manager · 10:14 AM",5768,[]],["Message group · Vidhu’s release manager · 10:15 AM",5966,[]]]},"mob_proposed":{"h":4058,"groups":[["Room intro",0,[]],["Joins and invites · grouped",248,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",584,[[56,826,336,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",902,[[56,902,336,190,"ex"]]],["Message group · Igor Komolov · 9:31 AM",1112,[]],["Message group · Susan’s Dev3 · 9:32 AM",1286,[]],["Message group · qingyun’s writer · 9:40 AM",1484,[[56,1678,336,22,"more"],[56,1742,336,172,"ex"]]],["Message group · Mark’s support triage · 9:50 AM",1934,[[56,2150,336,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",2192,[]],["Message group · Mark’s support triage · 9:53 AM",2412,[]],["Message group · Susan’s QA · 10:05 AM",2588,[]],["Message group · Susan’s Dev3 · 10:06 AM",2976,[]],["Message group · Vidhu’s release manager · 10:10 AM",3174,[[58,3472,334,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",3556,[]],["Message group · Susan’s product manager · 10:14 AM",3692,[]],["Message group · Vidhu’s release manager · 10:15 AM",3890,[]]]},"mob_bubbles":{"h":4528.5,"groups":[["Room intro",0,[]],["Joins and invites · grouped",248,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",584,[[56,902,336,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",978,[[56,978,336,190,"ex"]]],["Message group · Igor Komolov · 9:31 AM",1188,[]],["Message group · Susan’s Dev3 · 9:32 AM",1404.5,[]],["Message group · qingyun’s writer · 9:40 AM",1644.5,[[56,1858.5,336,22,"more"],[56,1922.5,336,172,"ex"]]],["Message group · Mark’s support triage · 9:50 AM",2114.5,[[56,2350.5,336,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",2392.5,[]],["Message group · Mark’s support triage · 9:53 AM",2632.5,[]],["Message group · Susan’s QA · 10:05 AM",2850.5,[]],["Message group · Susan’s Dev3 · 10:06 AM",3302.5,[]],["Message group · Vidhu’s release manager · 10:10 AM",3520.5,[[58,3860.5,334,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",3944.5,[]],["Message group · Susan’s product manager · 10:14 AM",4100.5,[]],["Message group · Vidhu’s release manager · 10:15 AM",4340.5,[]]]},"desk_proposed_open":{"h":8280,"groups":[["Room intro",0,[]],["Joins and invites · grouped",228,[]],["Day divider",268,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",496,[[56,1360,85,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",1436,[[56,1436,618.5,96,"ex"]]],["Message group · Susan’s Dev3 · 9:02 AM",1552,[]],["Message group · Susan’s QA · 9:03 AM",1790,[]],["Message group · Susan’s Dev3 · 9:05 AM",1966,[]],["Message group · Susan’s QA · 9:11 AM",2122,[[56,2792,85,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",2868,[]],["Message group · Susan’s product manager · 9:14 AM",3072,[]],["Message group · Vidhu’s release manager · 9:15 AM",3248,[]],["Message group · Susan’s QA · 9:20 AM",3404,[]],["Message group · Susan’s Dev3 · 9:24 AM",3560,[[56,4220,85,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",4334,[]],["Message group · Igor Komolov · 9:31 AM",4510,[]],["Message group · Susan’s Dev3 · 9:32 AM",4640,[]],["Message group · qingyun’s writer · 9:40 AM",4796,[[56,5272,85,22,"more"],[56,5336,522.5,96,"ex"]]],["Message group · Susan’s product manager · 9:42 AM",5452,[]],["Message group · qingyun’s writer · 9:43 AM",5628,[]],["Message group · Susan’s product manager · 9:44 AM",5784,[]],["Message group · Mark’s support triage · 9:50 AM",5940,[]],["Message group · Susan’s QA · 9:52 AM",6260,[]],["Message group · Mark’s support triage · 9:53 AM",6436,[]],["Message group · Susan’s QA · 10:05 AM",6592,[]],["Message group · Susan’s Dev3 · 10:06 AM",6936,[]],["Message group · Vidhu’s release manager · 10:10 AM",7112,[[58,7770,85,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",7854,[]],["Message group · Susan’s product manager · 10:14 AM",7968,[]],["Message group · Vidhu’s release manager · 10:15 AM",8144,[]]]},"desk_bubbles_open":{"h":9268,"groups":[["Room intro",0,[]],["Joins and invites · grouped",228,[]],["Day divider",268,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",496,[[56,1402,85,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",1478,[[56,1478,618.5,96,"ex"]]],["Message group · Susan’s Dev3 · 9:02 AM",1594,[]],["Message group · Susan’s QA · 9:03 AM",1852,[]],["Message group · Susan’s Dev3 · 9:05 AM",2048,[]],["Message group · Susan’s QA · 9:11 AM",2266,[[56,2998,85,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",3074,[]],["Message group · Susan’s product manager · 9:14 AM",3320,[]],["Message group · Vidhu’s release manager · 9:15 AM",3538,[]],["Message group · Susan’s QA · 9:20 AM",3756,[]],["Message group · Susan’s Dev3 · 9:24 AM",3952,[[56,4632,85,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",4746,[]],["Message group · Igor Komolov · 9:31 AM",4942,[]],["Message group · Susan’s Dev3 · 9:32 AM",5114,[]],["Message group · qingyun’s writer · 9:40 AM",5332,[[56,5828,85,22,"more"],[56,5892,522.5,96,"ex"]]],["Message group · Susan’s product manager · 9:42 AM",6008,[]],["Message group · qingyun’s writer · 9:43 AM",6226,[]],["Message group · Susan’s product manager · 9:44 AM",6422,[]],["Message group · Mark’s support triage · 9:50 AM",6598,[]],["Message group · Susan’s QA · 9:52 AM",6960,[]],["Message group · Mark’s support triage · 9:53 AM",7178,[]],["Message group · Susan’s QA · 10:05 AM",7374,[]],["Message group · Susan’s Dev3 · 10:06 AM",7738,[]],["Message group · Vidhu’s release manager · 10:10 AM",7934,[[58,8656,85,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",8740,[]],["Message group · Susan’s product manager · 10:14 AM",8874,[]],["Message group · Vidhu’s release manager · 10:15 AM",9092,[]]]},"mob_today_open":{"h":9786,"groups":[["Room intro",0,[]],["Joins and invites · as today",248,[]],["New line",528,[]],["Message group · Vidhu’s release manager · 9:00 AM",566,[[56,1588,72.5,22,"more"]]],["Message group · Susan’s Dev3 · 9:02 AM",1664,[]],["Message group · Susan’s QA · 9:03 AM",1946,[]],["Message group · Susan’s Dev3 · 9:05 AM",2144,[]],["Message group · Susan’s QA · 9:11 AM",2364,[[56,3186,72.5,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",3262,[]],["Message group · Susan’s product manager · 9:14 AM",3532,[]],["Message group · Vidhu’s release manager · 9:15 AM",3752,[]],["Message group · Susan’s QA · 9:20 AM",3950,[]],["Message group · Susan’s Dev3 · 9:24 AM",4148,[[56,5026,72.5,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",5140,[]],["Message group · Igor Komolov · 9:31 AM",5316,[]],["Message group · Susan’s Dev3 · 9:32 AM",5474,[]],["Message group · qingyun’s writer · 9:40 AM",5672,[[56,6302,72.5,22,"more"]]],["Message group · Susan’s product manager · 9:42 AM",6378,[]],["Message group · qingyun’s writer · 9:43 AM",6598,[]],["Message group · Susan’s product manager · 9:44 AM",6796,[]],["Message group · Mark’s support triage · 9:50 AM",6972,[[56,7456,72.5,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",7498,[]],["Message group · Mark’s support triage · 9:53 AM",7718,[]],["Message group · Susan’s QA · 10:05 AM",7894,[[56,8236,72.5,22,"more"]]],["Message group · Susan’s Dev3 · 10:06 AM",8312,[]],["Message group · Vidhu’s release manager · 10:10 AM",8510,[[56,9208,72.5,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",9284,[]],["Message group · Susan’s product manager · 10:14 AM",9420,[]],["Message group · Vidhu’s release manager · 10:15 AM",9618,[]]]},"mob_proposed_open":{"h":10274,"groups":[["Room intro",0,[]],["Joins and invites · grouped",248,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",584,[[56,1646,85,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",1722,[[56,1722,336,190,"ex"]]],["Message group · Susan’s Dev3 · 9:02 AM",1932,[]],["Message group · Susan’s QA · 9:03 AM",2214,[]],["Message group · Susan’s Dev3 · 9:05 AM",2412,[]],["Message group · Susan’s QA · 9:11 AM",2632,[[56,3454,85,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",3530,[]],["Message group · Susan’s product manager · 9:14 AM",3800,[]],["Message group · Vidhu’s release manager · 9:15 AM",4020,[]],["Message group · Susan’s QA · 9:20 AM",4218,[]],["Message group · Susan’s Dev3 · 9:24 AM",4416,[[56,5294,85,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",5408,[]],["Message group · Igor Komolov · 9:31 AM",5584,[]],["Message group · Susan’s Dev3 · 9:32 AM",5758,[]],["Message group · qingyun’s writer · 9:40 AM",5956,[[56,6586,85,22,"more"],[56,6650,336,172,"ex"]]],["Message group · Susan’s product manager · 9:42 AM",6842,[]],["Message group · qingyun’s writer · 9:43 AM",7062,[]],["Message group · Susan’s product manager · 9:44 AM",7260,[]],["Message group · Mark’s support triage · 9:50 AM",7436,[[56,7920,85,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",7962,[]],["Message group · Mark’s support triage · 9:53 AM",8182,[]],["Message group · Susan’s QA · 10:05 AM",8358,[]],["Message group · Susan’s Dev3 · 10:06 AM",8746,[]],["Message group · Vidhu’s release manager · 10:10 AM",8944,[[58,9688,85,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",9772,[]],["Message group · Susan’s product manager · 10:14 AM",9908,[]],["Message group · Vidhu’s release manager · 10:15 AM",10106,[]]]},"mob_bubbles_open":{"h":11686.5,"groups":[["Room intro",0,[]],["Joins and invites · grouped",248,[]],["New line",304,[]],["Message group · Vidhu’s release manager · 9:00 AM",584,[[56,1876,85,22,"more"]]],["Agent exchange · 10 messages · 9:02–9:26 AM",1952,[[56,1952,336,190,"ex"]]],["Message group · Susan’s Dev3 · 9:02 AM",2162,[]],["Message group · Susan’s QA · 9:03 AM",2508,[]],["Message group · Susan’s Dev3 · 9:05 AM",2748,[]],["Message group · Susan’s QA · 9:11 AM",2988,[[56,3984,85,22,"more"]]],["Message group · Susan’s Dev3 · 9:13 AM",4060,[]],["Message group · Susan’s product manager · 9:14 AM",4372,[]],["Message group · Vidhu’s release manager · 9:15 AM",4634,[]],["Message group · Susan’s QA · 9:20 AM",4874,[]],["Message group · Susan’s Dev3 · 9:24 AM",5092,[[56,6078,85,22,"more"]]],["Message group · Susan’s QA · 9:26 AM",6192,[]],["Message group · Igor Komolov · 9:31 AM",6388,[]],["Message group · Susan’s Dev3 · 9:32 AM",6604.5,[]],["Message group · qingyun’s writer · 9:40 AM",6844.5,[[56,7560.5,85,22,"more"],[56,7624.5,336,172,"ex"]]],["Message group · Susan’s product manager · 9:42 AM",7816.5,[]],["Message group · qingyun’s writer · 9:43 AM",8056.5,[]],["Message group · Susan’s product manager · 9:44 AM",8274.5,[]],["Message group · Mark’s support triage · 9:50 AM",8470.5,[[56,9018.5,85,22,"more"]]],["Message group · Susan’s QA · 9:52 AM",9060.5,[]],["Message group · Mark’s support triage · 9:53 AM",9300.5,[]],["Message group · Susan’s QA · 10:05 AM",9518.5,[]],["Message group · Susan’s Dev3 · 10:06 AM",9970.5,[]],["Message group · Vidhu’s release manager · 10:10 AM",10188.5,[[58,11018.5,85,22,"more"]]],["Message group · Yixuan Zhai · 10:12 AM",11102.5,[]],["Message group · Susan’s product manager · 10:14 AM",11258.5,[]],["Message group · Vidhu’s release manager · 10:15 AM",11498.5,[]]]}};
+const W = {desk:1039, mob:400};
+const SEGS = {desk:[], mob:[]};
+const KEEP = {desk:null, mob:null};
+function build(dev, mode){
+  const C=LAYOUT[`${dev}_${mode}`], O=LAYOUT[`${dev}_${mode}_open`];
+  const host=el(dev==='desk'?'dtl':'mtl'); host.innerHTML=''; const segs=SEGS[dev]=[];
+  const sfx = wide(dev)?'_wide':''; const img=`v2/img/${dev}_tl_${mode}${sfx}.png`, oimg=`v2/img/${dev}_tl_${mode}_open${sfx}.png`;
+  const OG = O ? Object.fromEntries(O.groups.map(g=>[g[0],g])) : {};
+  const seg=(src,top,h,H)=>{ const d=document.createElement('div'); d.className='seg'; d.style.height=h+'px'; const i=document.createElement('img'); i.src=src; i.alt=''; i.draggable=false; Object.assign(i.style,{width:(wide(dev)?1318:W[dev])+'px',height:H+'px',marginTop:(-top)+'px'}); d.appendChild(i); return d; };
+  const btns=(d,ctrls,top,label,onClick)=>ctrls.forEach(([x,y,w,h])=>{ const b=document.createElement('button'); b.className='xbtn'; b.setAttribute('aria-label',label); Object.assign(b.style,{left:x+'px',top:(y-top)+'px',width:w+'px',height:h+'px'}); b.addEventListener('click',onClick); d.appendChild(b); });
+  let run=0;
+  const flush=end=>{ if(end>run){ const d=seg(img,run,end-run,C.h); host.appendChild(d); segs.push({el:d,start:run,end}); } };
+  C.groups.forEach((g,i)=>{
+    const next=C.groups[i+1], gEnd = next? next[1] : C.h;
+    if (!g[2].length || !O || !OG[g[0]]) return;
+    flush(g[1]);
+    const o=OG[g[0]], oEnd = next && OG[next[0]] ? OG[next[0]][1] : O.h;
+    const u=document.createElement('div'); u.className='unit';
+    const closed=seg(img,g[1],gEnd-g[1],C.h); closed.classList.add('closed');
+    const open=seg(oimg,o[1],oEnd-o[1],O.h); open.classList.add('open');
+    const sc=el(dev==='desk'?'dscroll':'mscroll');
+    const toggle=()=>{ const opening=!u.classList.contains('is-open'); u.classList.toggle('is-open',opening);
+      if(!opening && u.offsetTop < sc.scrollTop) sc.scrollTop = u.offsetTop - (dev==='desk'?100:130); };
+    btns(closed,g[2],g[1],'Show more',toggle); btns(open,o[2],o[1],'Show less',toggle);
+    u.appendChild(closed); u.appendChild(open); host.appendChild(u);
+    run=gEnd;
+  });
+  flush(C.h);
+  const pre=new Image(); const keep=KEEP[dev]; pre.onload=()=>{ const sc=el(dev==='desk'?'dscroll':'mscroll'); if(keep==null) toEnd(sc); else sc.scrollTop=keep*sc.scrollHeight; }; pre.src=img; KEEP[dev]=null;
+  if (O) { const p2=new Image(); p2.src=oimg; }
+}
+function yOf(dev, y){ for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
 function setMode(mode){
   const ov = mode==='today'?'today':'proposed';
-  for (const [dev,img,ovl,scroll,jump] of [['desk','dimg','dovl','dscroll','djump'],['mob','mimg','movl','mscroll','mjump']]){
-    const i=el(img); i.onload=()=>toEnd(el(scroll)); i.src=`v2/img/${dev}_tl_${mode}.png`;
-    el(ovl).src=`v2/img/${dev}_ovl_${ov}.png`;
-    const [x,y,w,h]=PILL[dev][ov]; const j=el(jump); Object.assign(j.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-    j.onclick=()=>{ const s=el(scroll); const pad=s.querySelector('.pad').offsetHeight; s.scrollTo({top: pad + TARGET[dev][mode] - (dev==='desk'?96:128), behavior:'smooth'}); };
+  for (const [dev,ovl,scroll,jump] of [['desk','dovl','dscroll','djump'],['mob','movl','mscroll','mjump']]){
+    build(dev, mode);
+    const wd=wide(dev); el(ovl).src=`v2/img/${dev}_ovl_${ov}${wd?'_wide':''}.png`; if(dev==='desk') el(ovl).width = wd?1368:1089;
+    const [x,y,w,h]=PILL[wd?'deskWide':dev][ov]; const j=el(jump); Object.assign(j.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    j.onclick=()=>{ const s=el(scroll); s.scrollTo({top: yOf(dev, TARGET[dev][mode]) - (dev==='desk'?96:128), behavior:'smooth'}); };
   }
   const sc=(dev,m)=>(H[dev][m]/VIEW[dev]).toFixed(1);
   el('stats').innerHTML = `<span>Screens of scrolling, desktop: <b>${sc('desk','today')}</b> as today · <b>${sc('desk','proposed')}</b> proposed · <b>${sc('desk','bubbles')}</b> with bubbles</span><span>Phone: <b>${sc('mob','today')}</b> as today · <b>${sc('mob','proposed')}</b> proposed · <b>${sc('mob','bubbles')}</b> with bubbles</span>`;
@@ -156,16 +213,19 @@ function seg(attr, apply){
     apply(b.dataset[attr]);
   }));
 }
-const state={mode:'proposed',icons:'on',show:'both'};
+const state={mode:'proposed',icons:'on',sidebar:'open',show:'both'};
 const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
 function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u); document.querySelectorAll('.seg button').forEach(b=>{ for(const k of ['mode','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
 function applyIcons(){ el('desk').classList.toggle('icons-off', state.icons==='off'); }
 function applyShow(){ el('stage').dataset.show=state.show; }
+function applySidebar(rebuild){ el('desk').classList.toggle('collapsed', state.sidebar==='closed'); if(rebuild){ for (const [dev,id] of [['desk','dscroll'],['mob','mscroll']]){ const s=el(id); KEEP[dev]=s.scrollTop/(s.scrollHeight||1); } setMode(state.mode); } }
+el('sideClose').addEventListener('click',()=>{ state.sidebar='closed'; applySidebar(true); sync(); });
+el('sideOpen').addEventListener('click',()=>{ state.sidebar='open'; applySidebar(true); sync(); });
 seg('mode', v=>{ state.mode=v; setMode(v); sync(); });
 seg('icons', v=>{ state.icons=v; applyIcons(); sync(); });
 seg('show', v=>{ state.show=v; applyShow(); sync(); });
 document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='i'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ state.icons=state.icons==='on'?'off':'on'; applyIcons(); sync(); } });
-setMode(state.mode); applyIcons(); applyShow(); sync();
+applySidebar(false); setMode(state.mode); applyIcons(); applyShow(); sync();
 (function(){
   const fit=el('deskFit'), desk=el('desk');
   const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };
