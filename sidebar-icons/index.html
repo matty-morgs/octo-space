@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sidebar · room icons on / off · s.space</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Rendered from [AG2] Product › Chat / Agent-heavy room · stress test v2:
+   "Desktop · Release train · proposed" (icons on) and "… · room icons off". */
+:root{--canvas:#f4f4f4;--ink:#1b1919;--text-2:#666360;--font:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+.top{max-width:1520px;margin:0 auto;padding:40px 32px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.top h1{margin:0;font-size:28px;letter-spacing:-.015em;font-weight:600}
+.top p{margin:6px 0 0;color:var(--text-2);max-width:760px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:#e9e8e7;border-radius:10px;padding:3px}
+.seg button{font:inherit;border:0;background:none;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(27,25,25,.12)}
+.hint{font-size:13px;color:var(--text-2)}
+kbd{font:500 12px/1 var(--font);background:#fff;border:1px solid #dddad7;border-radius:4px;padding:2px 5px}
+.stage{max-width:1520px;margin:0 auto;padding:24px 32px 64px;display:flex;justify-content:center}
+.desk-fit{position:relative}
+.desk{position:relative;width:1440px;height:1024px;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(27,25,25,.08),0 12px 40px rgba(27,25,25,.08);transform-origin:top left;background:#fff}
+.base{position:absolute;inset:0;width:1440px;height:1024px;transition:opacity .18s}
+.base.off{opacity:0}
+.icons-off .base.off{opacity:1}
+.icons-off .base.on{opacity:0}
+.panel{position:absolute;left:343px;top:8px;width:1089px;height:1008px;border-radius:8px;overflow:hidden}
+.scroll{position:absolute;left:25px;top:1px;width:1039px;height:854px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{display:none}
+.scroll .pad{height:88px}
+.scroll img{display:block;width:100%;height:auto}
+.strip{position:absolute;left:0;top:0;right:0;height:84px;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.88) 0%,rgba(255,255,255,.82) 76%,rgba(255,255,255,0) 100%);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
+.overlay{position:absolute;left:0;top:0;pointer-events:none}
+@media (max-width:760px){.top,.stage{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Sidebar · room icons on / off</h1>
+    <p>The desktop sidebar with and without the room marks. People and agents keep their faces either way; only rooms change. Starred rooms follow the same rule.</p>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Room icons">
+      <button aria-pressed="true" data-icons="on">Room icons on</button>
+      <button aria-pressed="false" data-icons="off">Room icons off</button>
+    </div>
+    <span class="hint">or press <kbd>I</kbd></span>
+  </div>
+</header>
+<main class="stage">
+  <div class="desk-fit" id="fit">
+    <div class="desk" id="desk">
+      <img class="base on" src="img/desk_base_on.png" alt="s.space desktop with room icons in the sidebar">
+      <img class="base off" src="img/desk_base_off.png" alt="s.space desktop without room icons in the sidebar">
+      <div class="panel">
+        <div class="scroll" id="scroll"><div class="pad"></div><img id="tl" src="img/desk_tl.png" alt="Release train room conversation" width="1039"></div>
+        <div class="strip"></div>
+        <img class="overlay" src="img/desk_ovl.png" width="1089" height="130" alt="">
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const desk=document.getElementById('desk'), btns=[...document.querySelectorAll('[data-icons]')];
+function set(v){ desk.classList.toggle('icons-off', v==='off'); btns.forEach(b=>b.setAttribute('aria-pressed', b.dataset.icons===v)); }
+btns.forEach(b=>b.addEventListener('click',()=>set(b.dataset.icons)));
+document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='i' && !e.metaKey && !e.ctrlKey) set(desk.classList.contains('icons-off')?'on':'off'); });
+const s=document.getElementById('scroll'), tl=document.getElementById('tl');
+const end=()=>{ s.scrollTop=s.scrollHeight; }; tl.complete?end():tl.addEventListener('load',end);
+const fit=document.getElementById('fit');
+const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const k=w/1440; desk.style.transform=`scale(${k})`; fit.style.width=w+'px'; fit.style.height=(1024*k)+'px'; };
+window.addEventListener('resize',run); run();
+</script>
+</body>
+</html>
