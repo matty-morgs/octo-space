@@ -75,6 +75,31 @@ a{color:inherit}
 .phone .scroll .pad{height:115px}
 .phone .scroll .tail{height:44px}
 .phone .strip{height:139px;--solid:83%}
+/* Liquid glass (next step): floating glass composer on desktop; on the phone the header controls,
+   Activity bar and composer float as glass capsules with the chat scrolling behind. Glass = white 55%,
+   16px blur, 1px white 70% edge, soft shadow (same recipe as v1). */
+.lg{position:absolute;pointer-events:none;background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 0 1px 0 rgba(255,255,255,.6),0 4px 16px rgba(27,25,25,.08)}
+.liq{display:none}
+.liquid .liq{display:block}
+.liquid .reg{display:none}
+.desk .scroll .tail{height:0}
+.liquid .desk .scroll{height:1006px}
+.liquid .desk .scroll .tail{height:152px}
+.desk .lg.composer{left:25px;top:855px;width:1039px;height:114px;border-radius:12px}
+.desk.collapsed .lg.composer{width:1318px}
+.liquid .desk{background-image:url(v2/img/desk_base_liquid.png)}
+.liquid .desk.icons-off{background-image:url(v2/img/desk_base_off_liquid.png)}
+.liquid .desk.collapsed,.liquid .desk.collapsed.icons-off{background-image:url(v2/img/desk_base_rail_liquid.png)}
+.liquid .phone{background-image:url(v2/img/mob_base_liquid.png)}
+.liquid .phone .scroll{height:872px}
+.liquid .phone .scroll .tail{height:132px}
+.phone .lg{border-radius:22px;height:44px}
+.phone .edge{position:absolute;left:0;top:0;width:402px;height:128px;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.35) 50%,rgba(255,255,255,0));
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
 .notes{max-width:1520px;margin:0 auto;padding:0 32px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px}
 .notes div{display:grid;gap:2px}
 .notes b{font-weight:600;font-size:14px}
@@ -94,6 +119,10 @@ a{color:inherit}
       <button aria-pressed="false" data-mode="today">As today</button>
       <button aria-pressed="true" data-mode="proposed">Proposed</button>
       <button aria-pressed="false" data-mode="bubbles">Proposed + bubbles</button>
+    </div>
+    <div class="seg" role="group" aria-label="Glass">
+      <button aria-pressed="true" data-glass="strip">Glass header</button>
+      <button aria-pressed="false" data-glass="liquid">Liquid glass</button>
     </div>
     <div class="seg" role="group" aria-label="Room icons in the sidebar">
       <button aria-pressed="true" data-icons="on">Room icons on</button>
@@ -117,8 +146,10 @@ a{color:inherit}
         <button class="sidebtn" id="sideClose" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
         <button class="sidebtn" id="sideOpen" aria-label="Expand sidebar" title="Expand sidebar"></button>
         <div class="panel">
-          <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div></div>
+          <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
           <div class="strip"></div>
+          <div class="lg composer liq"></div>
+          <img class="overlay liq" id="dcomp" src="v2/img/desk_composer_liquid.png" style="left:25px;top:855px" width="1039" height="114" alt="">
           <img class="overlay" id="dovl" width="1089" height="130" alt="">
           <button class="jump" id="djump" aria-label="Jump to unread"></button>
         </div>
@@ -130,7 +161,13 @@ a{color:inherit}
     <div class="phones">
       <div class="phone-fit"><div class="shot phone" id="room">
         <div class="scroll" id="mscroll"><div class="pad"></div><div class="tl" id="mtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
-        <div class="strip"></div>
+        <div class="strip reg"></div>
+        <div class="edge liq"></div>
+        <div class="lg liq" style="left:12px;top:66px;width:44px"></div>
+        <div class="lg liq" style="left:64px;top:66px;width:138px"></div>
+        <div class="lg liq" style="left:224px;top:66px;width:166px"></div>
+        <div class="lg liq" style="left:12px;top:790px;width:44px"></div>
+        <div class="lg liq" style="left:64px;top:790px;width:326px"></div>
         <img class="overlay" id="movl" width="402" height="874" alt="">
         <button class="jump" id="mjump" aria-label="Activity bar: jump to what needs you"></button>
       </div></div>
@@ -149,6 +186,7 @@ a{color:inherit}
   <h2>Sidebar</h2>
   <div><b>Room icons on or off</b><span>Off hides the room marks in the desktop sidebar, Starred included. People and agents keep their faces, and rows keep their height so nothing shifts. Press I to flip it.</span></div>
   <div><b>Sidebar open or closed</b><span>The sidebar button (top of the sidebar, or the rail when closed) works: closing it swaps the sidebar for the nav rail and the chat gets wider. Every other switch still applies.</span></div>
+  <div><b>Glass header or liquid glass</b><span>Glass header is the recommendation for now. Liquid glass shows where we’d take it next: the desktop composer floats as glass with the chat scrolling behind it; on the phone the header controls, the Activity bar and the composer float as glass capsules. It works with every other switch.</span></div>
   <div><b>Jump pill: needs you</b><span>When something in the unread asks you directly, the pill turns to the library’s Needs you orange (fill, edge and dot; the words stay ink) and leads with the asks: “2 asks for you · Igor mentioned you · 26 new”. Plain unread stays blue.</span></div>
   <h2>Mark’s points</h2>
   <div><b>Top of the room</b><span>Room mark, name, who created it and when, and Invite people, all from the library.</span></div>
@@ -158,7 +196,7 @@ a{color:inherit}
 <script>
 const H = {desk:{today:7866,proposed:3914,bubbles:4344}, mob:{today:6134,proposed:4058,bubbles:4528.5}};
 const TARGET = {desk:{today:526,proposed:1068,bubbles:1088}, mob:{today:528,proposed:1112,bubbles:1188}};
-const PILL = {desk:{today:[445,76,199,32],proposed:[380,76,330,32]}, deskWide:{today:[584,76,199,32],proposed:[519,76,330,32]}, mob:{today:[101,681,199,32],proposed:[36,681,330,32]}};
+const PILL = {mobLiquid:{today:[101,748,199,32],proposed:[36,748,330,32]}, desk:{today:[445,76,199,32],proposed:[380,76,330,32]}, deskWide:{today:[584,76,199,32],proposed:[519,76,330,32]}, mob:{today:[101,681,199,32],proposed:[36,681,330,32]}};
 const wide = dev => dev==='desk' && state.sidebar==='closed';
 const VIEW = {desk:854, mob:722};
 const el = id=>document.getElementById(id);
@@ -192,7 +230,7 @@ function build(dev, mode){
     run=gEnd;
   });
   flush(C.h);
-  const pre=new Image(); const keep=KEEP[dev]; pre.onload=()=>{ const sc=el(dev==='desk'?'dscroll':'mscroll'); if(keep==null) toEnd(sc); else sc.scrollTop=keep*sc.scrollHeight; }; pre.src=img; KEEP[dev]=null;
+  const pre=new Image(); const keep=KEEP[dev]; pre.onload=()=>{ const sc=el(dev==='desk'?'dscroll':'mscroll'); if(keep==null || keep>=0.995) toEnd(sc); else sc.scrollTop=keep*sc.scrollHeight; }; pre.src=img; KEEP[dev]=null;
   if (O) { const p2=new Image(); p2.src=oimg; }
 }
 function yOf(dev, y){ for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
@@ -200,8 +238,10 @@ function setMode(mode){
   const ov = mode==='today'?'today':'proposed';
   for (const [dev,ovl,scroll,jump] of [['desk','dovl','dscroll','djump'],['mob','movl','mscroll','mjump']]){
     build(dev, mode);
-    const wd=wide(dev); el(ovl).src=`v2/img/${dev}_ovl_${ov}${wd?'_wide':''}.png`; if(dev==='desk') el(ovl).width = wd?1368:1089;
-    const [x,y,w,h]=PILL[wd?'deskWide':dev][ov]; const j=el(jump); Object.assign(j.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    const wd=wide(dev), lq=state.glass==='liquid';
+    if(dev==='mob' && lq) el(ovl).src=`v2/img/mob_ovl_liquid_${ov}.png`; else el(ovl).src=`v2/img/${dev}_ovl_${ov}${wd?'_wide':''}.png`;
+    if(dev==='desk'){ el(ovl).width = wd?1368:1089; const c=el('dcomp'); c.src=`v2/img/desk_composer_liquid${wd?'_wide':''}.png`; c.width= wd?1318:1039; }
+    const [x,y,w,h]=PILL[wd?'deskWide':(dev==='mob'&&lq?'mobLiquid':dev)][ov]; const j=el(jump); Object.assign(j.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     j.onclick=()=>{ const s=el(scroll); s.scrollTo({top: yOf(dev, TARGET[dev][mode]) - (dev==='desk'?96:128), behavior:'smooth'}); };
   }
   const sc=(dev,m)=>(H[dev][m]/VIEW[dev]).toFixed(1);
@@ -213,9 +253,9 @@ function seg(attr, apply){
     apply(b.dataset[attr]);
   }));
 }
-const state={mode:'proposed',icons:'on',sidebar:'open',show:'both'};
+const state={mode:'proposed',glass:'strip',icons:'on',sidebar:'open',show:'both'};
 const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
-function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u); document.querySelectorAll('.seg button').forEach(b=>{ for(const k of ['mode','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
+function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u); document.querySelectorAll('.seg button').forEach(b=>{ for(const k of ['mode','glass','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
 function applyIcons(){ el('desk').classList.toggle('icons-off', state.icons==='off'); }
 function applyShow(){ el('stage').dataset.show=state.show; }
 function applySidebar(rebuild){ el('desk').classList.toggle('collapsed', state.sidebar==='closed'); if(rebuild){ for (const [dev,id] of [['desk','dscroll'],['mob','mscroll']]){ const s=el(id); KEEP[dev]=s.scrollTop/(s.scrollHeight||1); } setMode(state.mode); } }
@@ -223,9 +263,11 @@ el('sideClose').addEventListener('click',()=>{ state.sidebar='closed'; applySide
 el('sideOpen').addEventListener('click',()=>{ state.sidebar='open'; applySidebar(true); sync(); });
 seg('mode', v=>{ state.mode=v; setMode(v); sync(); });
 seg('icons', v=>{ state.icons=v; applyIcons(); sync(); });
+function applyGlass(rebuild){ el('stage').classList.toggle('liquid', state.glass==='liquid'); if(rebuild){ for (const [dev,id] of [['desk','dscroll'],['mob','mscroll']]){ const s=el(id); KEEP[dev]=Math.min(1,(s.scrollTop+s.clientHeight)/(s.scrollHeight||1)); } setMode(state.mode); } }
+seg('glass', v=>{ state.glass=v; applyGlass(true); sync(); });
 seg('show', v=>{ state.show=v; applyShow(); sync(); });
 document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='i'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ state.icons=state.icons==='on'?'off':'on'; applyIcons(); sync(); } });
-applySidebar(false); setMode(state.mode); applyIcons(); applyShow(); sync();
+applySidebar(false); applyGlass(false); setMode(state.mode); applyIcons(); applyShow(); sync();
 (function(){
   const fit=el('deskFit'), desk=el('desk');
   const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };

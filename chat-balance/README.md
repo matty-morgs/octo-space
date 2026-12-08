@@ -12,6 +12,8 @@ Expanding: each timeline also has an `_open` render (every long message and agen
 
 Sidebar collapsed: `desk_base_rail.png`, `*_wide.png` timelines (1318 wide) and `desk_ovl_*_wide.png` (from "Desktop · Release train · proposed · sidebar collapsed (rail)"). The layout data is the same at both widths.
 
+Liquid glass: `desk_base*_liquid.png` (the v2 bases with the composer area cleared), `desk_composer_liquid(_wide).png` (composer contents, matted), `mob_base_liquid.png` and `mob_ovl_liquid_today|proposed.png` (status bar, capsule contents and Activity bar, from "Phone · Release train · proposed · liquid glass"). The glass itself is CSS, same recipe as v1.
+
 The first stress test (UI bugs room) is kept as `v1.html`.
 
 This page is the standing stress test for the chat. It shows a busy, real room on desktop and mobile. Update it whenever chat or app changes land.
