@@ -14,6 +14,8 @@ Sidebar collapsed: `desk_base_rail.png`, `*_wide.png` timelines (1318 wide) and 
 
 Liquid glass: `desk_base*_liquid.png` (the v2 bases with the composer area cleared), `desk_composer_liquid(_wide).png` (composer contents, matted), `mob_base_liquid.png` and `mob_ovl_liquid_today|proposed.png` (status bar, capsule contents and Activity bar, from "Phone · Release train · proposed · liquid glass"). The glass itself is CSS, same recipe as v1.
 
+Standard vs liquid (Dec 8): Standard is flat (`desk_base_std*.png`, `desk_ovl_std_*.png`, from the "standard (flat)" frames): chat edge to edge, a divider between sidebar and chat, solid header with a hairline; the phone header is solid with a hairline (CSS). Liquid floats everything: `desk_base_liq_glass*.png` (chat card on the canvas, no composer, no sidebar), `desk_side_on|off.png` / `desk_rail.png` (sidebar and rail contents over a CSS glass panel), `desk_ovl_liq_*.png` and `mob_ovl_liquid_*.png` (pill contents without fill, so the pill glass and its tint come from CSS).
+
 The first stress test (UI bugs room) is kept as `v1.html`.
 
 This page is the standing stress test for the chat. It shows a busy, real room on desktop and mobile. Update it whenever chat or app changes land.
