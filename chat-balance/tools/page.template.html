@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chat · agent-heavy room · s.space</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Every pixel of UI here is rendered from the Figma frames on
+   [AG2] Product › Chat / Agent-heavy room · stress test v2, built from the s.space library.
+   The page stacks those renders as layers (sidebar, rail, header, timeline, pill, composer) and adds
+   real scrolling, the sidebar slide, glass, and light / dark. Built by tools/build_page.py. */
+:root,body[data-theme="light"]{
+  --canvas:#f4f4f4;--surface:#fff;--line:#dcdad8;--ink:#1b1919;--text-2:#666360;
+  --seg:#e9e8e7;--seg-on:#fff;--frame:#1b1919;--frame-edge:#3a3836;
+  --glass:rgba(255,255,255,.55);--glass-edge:rgba(255,255,255,.7);--glass-hi:rgba(255,255,255,.6);--glass-shadow:rgba(27,25,25,.08);
+  --strip-a:rgba(255,255,255,.88);--strip-b:rgba(255,255,255,.82);--strip-c:rgba(255,255,255,0);
+  --needs:#fcf5f3;--needs-line:#f6c5b1;--needs-glass:rgba(252,236,226,.62);--needs-glass-edge:rgba(246,197,177,.95);
+  --card-shadow:0 1px 3px rgba(27,25,25,.05),0 8px 24px rgba(27,25,25,.05);--hover:rgba(27,25,25,.05);
+  --page-shadow:0 1px 3px rgba(27,25,25,.08),0 12px 40px rgba(27,25,25,.08);
+}
+body[data-theme="dark"]{
+  --canvas:#1b1919;--surface:#282624;--line:#4f4d4a;--ink:#f4f4f4;--text-2:#a8a49f;
+  --seg:#343231;--seg-on:#4f4d4a;--frame:#0b0a0a;--frame-edge:#3a3836;
+  --glass:rgba(40,38,36,.55);--glass-edge:rgba(255,255,255,.08);--glass-hi:rgba(255,255,255,.06);--glass-shadow:rgba(0,0,0,.35);
+  --strip-a:rgba(40,38,36,.9);--strip-b:rgba(40,38,36,.84);--strip-c:rgba(40,38,36,0);
+  --needs:#27180f;--needs-line:#47250e;--needs-glass:rgba(39,24,15,.66);--needs-glass-edge:rgba(110,58,24,.9);
+  --card-shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);--hover:rgba(255,255,255,.06);
+  --page-shadow:0 1px 3px rgba(0,0,0,.4),0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:15px/1.55 "Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+a{color:inherit}
+.top{max-width:1520px;margin:0 auto;padding:40px 32px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.top h1{margin:0;font-size:28px;letter-spacing:-.015em;font-weight:600}
+.top p{margin:6px 0 0;color:var(--text-2);max-width:780px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sw{display:inline-flex;background:var(--seg);border-radius:10px;padding:3px}
+.sw button{font:inherit;border:0;background:none;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.sw button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 2px rgba(27,25,25,.12)}
+.v1{font-size:13px;font-weight:500;color:var(--text-2);text-decoration:none;white-space:nowrap}
+.v1:hover{color:var(--ink)}
+.stats{max-width:1520px;margin:0 auto;padding:12px 32px 0;display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.stats b{color:var(--ink);font-weight:600}
+.stage{max-width:1520px;margin:0 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:48px;align-items:center}
+.stage > section{width:100%;display:flex;flex-direction:column;align-items:center}
+.stage[data-show="desktop"] .mobile-wrap,.stage[data-show="mobile"] .desk-wrap{display:none}
+.label{font-size:12px;letter-spacing:.08em;font-weight:500;color:var(--text-2);text-transform:uppercase;margin:0 0 10px 2px}
+
+/* shared */
+.layer{position:absolute;display:block;pointer-events:none;max-width:none}
+.scroll{position:absolute;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;background:var(--surface)}
+.scroll::-webkit-scrollbar{display:none}
+.seg{position:relative;overflow:hidden}
+.seg img{display:block;max-width:none;width:var(--tlw)}
+.unit .open{display:none}
+.unit.is-open .open{display:block}
+.unit.is-open .closed{display:none}
+.xbtn{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px}
+.xbtn:hover{background:var(--hover)}
+.xbtn:focus-visible,.hit:focus-visible,.jump:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.hit{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px;z-index:5}
+.hit:hover{background:var(--hover)}
+.jump{position:absolute;border:0;padding:0;background:transparent;border-radius:16px;cursor:pointer;z-index:5}
+.lg{position:absolute;pointer-events:none;background:var(--glass);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.liq{display:none}
+.liquid .liq{display:block}
+.liquid .reg{display:none}
+.strip{position:absolute;left:0;top:0;right:0;pointer-events:none;
+  background:linear-gradient(var(--strip-a) 0%,var(--strip-b) var(--solid),var(--strip-c) 100%);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 var(--solid),transparent);mask-image:linear-gradient(#000 var(--solid),transparent)}
+
+/* ---------- desktop ---------- */
+.desk-fit{position:relative}
+.desk{position:relative;width:1440px;height:1024px;background:var(--canvas);border-radius:16px;overflow:hidden;box-shadow:var(--page-shadow);transform-origin:top left;flex:none;--ease:cubic-bezier(.32,.72,0,1);--dur:.24s}
+/* sidebar: slides out to the left as the chat grows (Slack-style) */
+.sidebar{position:absolute;left:0;top:0;width:343px;height:1024px;z-index:3;transition:transform var(--dur) var(--ease),opacity calc(var(--dur) * .8) ease}
+.desk.collapsed .sidebar{transform:translateX(-343px);opacity:0;pointer-events:none}
+.sidebar .lg{left:8px;top:8px;width:327px;height:1008px;border-radius:16px}
+.rail{position:absolute;left:0;top:0;width:64px;height:1024px;z-index:2;opacity:0;transform:translateX(-12px);pointer-events:none;transition:opacity .14s ease,transform .14s ease}
+.desk.collapsed .rail{opacity:1;transform:none;pointer-events:auto;transition:opacity .18s ease .1s,transform .18s var(--ease) .1s}
+.rail .lg{left:6px;top:8px;width:52px;height:1008px;border-radius:16px}
+.panel{position:absolute;left:343px;top:0;width:1097px;height:1024px;overflow:hidden;background:var(--surface);z-index:1;
+  transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
+.desk.collapsed .panel{left:64px;width:1376px}
+.liquid .panel{top:8px;width:1089px;height:1008px;border-radius:12px;box-shadow:var(--card-shadow)}
+.liquid .desk.collapsed .panel{width:1368px}
+.panel .scroll{left:24px;top:0;width:var(--tlw);height:872px}
+.liquid .panel .scroll{height:1008px}
+.scroll .pad{height:88px}
+.panel .scroll .tail{height:0}
+.liquid .panel .scroll .tail{height:140px}
+.hdr{position:absolute;left:0;top:0;right:0;height:64px;background:var(--surface)}
+.panel .strip{height:84px;--solid:76%}
+.r0{right:0}
+.cap{border-radius:22px;height:44px;top:10px}
+.pillbg{position:absolute;top:76px;left:50%;height:32px;border-radius:16px;transform:translateX(-50%);pointer-events:none;
+  background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),0 4px 16px var(--glass-shadow)}
+.pillbg.needs{background:var(--needs);box-shadow:inset 0 0 0 1px var(--needs-line),0 4px 16px var(--glass-shadow)}
+.liquid .pillbg{top:66px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.liquid .pillbg.needs{background:var(--needs-glass);box-shadow:inset 0 0 0 1px var(--needs-glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.pillimg{top:77px;left:50%;transform:translateX(-50%)}
+.liquid .pillimg{top:67px}
+.panel .jump{top:76px;left:50%;height:32px;transform:translateX(-50%)}
+.liquid .panel .jump{top:66px}
+.compbox{position:absolute;left:24px;right:32px;top:872px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.liquid .compbox{top:878px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.comp{top:872px}
+.liquid .comp{top:878px}
+.comp.r{right:32px}
+.hint{left:24px;top:990px}
+#sideClose{left:297px;top:12px;width:32px;height:32px}
+#sideOpen{left:16px;top:58px;width:32px;height:32px}
+#sideToggle{left:12px;top:10px;width:44px;height:44px;border-radius:22px}
+
+/* ---------- phone ---------- */
+.phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
+.phone-fit{position:relative;flex:none}
+.phone-fit > .phone{position:absolute;left:11px;top:11px;transform-origin:top left}
+.phone{position:relative;width:402px;height:874px;border-radius:36px;overflow:hidden;background:var(--surface) center/100% 100% no-repeat;
+  box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--frame-edge),0 24px 60px rgba(27,25,25,.25)}
+.phone .scroll{left:1px;top:1px;width:400px;height:722px;--tlw:400px}
+.phone .scroll .pad{height:115px}
+.phone .scroll .tail{height:44px}
+.liquid .phone .scroll{height:872px}
+.liquid .phone .scroll .tail{height:132px}
+.phone .solid{position:absolute;left:0;top:0;right:0;height:116px;background:var(--surface);pointer-events:none}
+.phone .lg{border-radius:22px;height:44px}
+.phone .edge{position:absolute;left:0;top:0;width:402px;height:128px;pointer-events:none;
+  background:linear-gradient(var(--strip-a),var(--strip-b) 50%,var(--strip-c));
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+#mpillg{border-radius:16px;height:32px}
+#mpillg.needs{background:var(--needs-glass);box-shadow:inset 0 0 0 1px var(--needs-glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+
+.notes{max-width:1520px;margin:0 auto;padding:0 32px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px}
+.notes div{display:grid;gap:2px}
+.notes b{font-weight:600;font-size:14px}
+.notes span{color:var(--text-2);font-size:14px}
+.notes h2{grid-column:1/-1;margin:8px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);font-weight:500}
+@media (max-width:760px){.top,.stage,.notes,.stats{padding-left:16px;padding-right:16px}}
+@media (prefers-reduced-motion:reduce){.desk{--dur:0s}.rail,.desk.collapsed .rail{transition:none}}
+</style>
+</head>
+<body data-theme="light">
+<header class="top">
+  <div>
+    <h1>Chat · agent-heavy room</h1>
+    <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Scroll the chats, open the “Show more” and folded agent runs, tap the pill at the top to jump, and open or close the sidebar.</p>
+  </div>
+  <div class="controls">
+    <div class="sw" role="group" aria-label="Version">
+      <button aria-pressed="false" data-mode="today">As today</button>
+      <button aria-pressed="true" data-mode="proposed">Proposed</button>
+      <button aria-pressed="false" data-mode="bubbles">Proposed + bubbles</button>
+    </div>
+    <div class="sw" role="group" aria-label="Glass">
+      <button aria-pressed="true" data-glass="strip">Standard</button>
+      <button aria-pressed="false" data-glass="liquid">Liquid glass</button>
+    </div>
+    <div class="sw" role="group" aria-label="Theme">
+      <button aria-pressed="true" data-theme="light">Light</button>
+      <button aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <div class="sw" role="group" aria-label="Room icons in the sidebar">
+      <button aria-pressed="true" data-icons="on">Room icons on</button>
+      <button aria-pressed="false" data-icons="off">Room icons off</button>
+    </div>
+    <div class="sw" role="group" aria-label="Show">
+      <button aria-pressed="true" data-show="both">Both</button>
+      <button aria-pressed="false" data-show="desktop">Desktop</button>
+      <button aria-pressed="false" data-show="mobile">Mobile</button>
+    </div>
+    <a class="v1" href="v1.html">v1 · UI bugs room →</a>
+  </div>
+</header>
+<div class="stats" id="stats"></div>
+
+<main class="stage" id="stage" data-show="both">
+  <section class="desk-wrap">
+    <p class="label">Desktop</p>
+    <div class="desk-fit" id="deskFit">
+      <div class="desk" id="desk">
+        <div class="sidebar" id="sidebar">
+          <div class="lg liq"></div>
+          <img class="layer reg" data-k="nav_std_{icons}" style="left:0;top:0" width="343" height="1024" alt="">
+          <img class="layer liq" data-k="nav_liq_{icons}" style="left:8px;top:8px" width="327" height="1008" alt="">
+          <button class="hit reg" id="sideClose" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
+        </div>
+        <div class="rail" id="rail">
+          <div class="lg liq"></div>
+          <img class="layer reg" data-k="rail_std" style="left:0;top:0" width="64" height="1008" alt="">
+          <img class="layer liq" data-k="rail_liq" style="left:6px;top:8px" width="52" height="1008" alt="">
+          <button class="hit reg" id="sideOpen" aria-label="Expand sidebar" title="Expand sidebar"></button>
+        </div>
+        <div class="panel" id="panel">
+          <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
+          <div class="hdr reg"></div>
+          <img class="layer reg" data-k="hdr_std_l" style="left:0;top:0" width="680" height="64" alt="">
+          <img class="layer reg r0" data-k="hdr_std_r" style="top:0" width="417" height="64" alt="">
+          <div class="strip liq"></div>
+          <div class="lg liq cap" style="left:12px;width:44px"></div>
+          <div class="lg liq cap" style="left:64px;width:442px"></div>
+          <div class="lg liq cap" style="right:259px;width:154px"></div>
+          <div class="lg liq cap" style="right:12px;width:239px"></div>
+          <img class="layer liq" data-k="hdr_liq_l" style="left:0;top:0" width="520" height="64" alt="">
+          <img class="layer liq r0" data-k="hdr_liq_r" style="top:0" width="439" height="64" alt="">
+          <button class="hit liq" id="sideToggle" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
+          <div class="pillbg" id="dpillbg"></div>
+          <img class="layer pillimg" id="dpill" alt="">
+          <button class="jump" id="djump" aria-label="Jump to unread"></button>
+          <div class="compbox"></div>
+          <img class="layer comp" data-k="comp_l" style="left:24px" width="450" height="114" alt="">
+          <img class="layer comp r" data-k="comp_r" width="60" height="114" alt="">
+          <img class="layer hint reg" data-k="hint" width="280" height="16" alt="">
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="mobile-wrap">
+    <p class="label">Phone</p>
+    <div class="phones">
+      <div class="phone-fit"><div class="phone" id="room">
+        <div class="scroll" id="mscroll"><div class="pad"></div><div class="tl" id="mtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
+        <div class="solid reg"></div>
+        <div class="edge liq"></div>
+        <div class="lg liq" style="left:12px;top:66px;width:44px"></div>
+        <div class="lg liq" style="left:64px;top:66px;width:138px"></div>
+        <div class="lg liq" style="left:224px;top:66px;width:166px"></div>
+        <div class="lg liq" style="left:12px;top:790px;width:44px"></div>
+        <div class="lg liq" style="left:64px;top:790px;width:326px"></div>
+        <div class="lg liq" id="mpillg"></div>
+        <img class="layer" id="movl" style="left:0;top:0" width="402" height="874" alt="">
+        <button class="jump" id="mjump" aria-label="Activity bar: jump to what needs you"></button>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+__NOTES__
+
+<script>
+const LAYOUT = __LAYOUT__;
+const H = {desk:{today:LAYOUT.desk_today.h,proposed:LAYOUT.desk_proposed.h,bubbles:LAYOUT.desk_bubbles.h}, mob:{today:LAYOUT.mob_today.h,proposed:LAYOUT.mob_proposed.h,bubbles:LAYOUT.mob_bubbles.h}};
+// where the pill jumps to: the unread line (as today) or Igor's message (proposed)
+const JUMP_TO = {today:'New line', proposed:'Message group · Igor Komolov · 9:31 AM', bubbles:'Message group · Igor Komolov · 9:31 AM'};
+const VIEW = {desk:854, mob:722};
+const PILL = {today:[200,32], proposed:[330,32]};
+const MPILL = {std:{today:[101,681,199,32],proposed:[36,681,330,32]}, liq:{today:[100,747,200,32],proposed:[35,747,330,32]}};
+const el = id=>document.getElementById(id);
+const state={mode:'proposed',glass:'strip',theme:'light',icons:'on',sidebar:'open',show:'both'};
+const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
+if(!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) state.theme='dark';
+let wideTl = state.sidebar==='closed';            // which timeline width is showing on desktop
+const img = k => `v3/img/${state.theme}/${k}.png`;
+const tlKey = (dev, mode, open) => `${dev}_tl_${mode}${open?'_open':''}${dev==='desk'&&wideTl?'_wide':''}`;
+const SEGS = {desk:[], mob:[]};
+
+function build(dev, mode, keepBottom=true){
+  const C=LAYOUT[`${dev}_${mode}`], O=LAYOUT[`${dev}_${mode}_open`];
+  const host=el(dev==='desk'?'dtl':'mtl'); host.innerHTML=''; const segs=SEGS[dev]=[];
+  const OG = O ? Object.fromEntries(O.groups.map(g=>[g[0],g])) : {};
+  const seg=(open,top,h,H)=>{ const d=document.createElement('div'); d.className='seg'; d.style.height=h+'px'; const i=document.createElement('img');
+    i.dataset.tl=JSON.stringify([dev,mode,open]); i.src=img(tlKey(dev,mode,open)); i.alt=''; i.draggable=false; Object.assign(i.style,{height:H+'px',marginTop:(-top)+'px'}); d.appendChild(i); return d; };
+  const btns=(d,ctrls,top,label,onClick)=>ctrls.forEach(([x,y,w,h])=>{ const b=document.createElement('button'); b.className='xbtn'; b.setAttribute('aria-label',label); Object.assign(b.style,{left:x+'px',top:(y-top)+'px',width:w+'px',height:h+'px'}); b.addEventListener('click',onClick); d.appendChild(b); });
+  let run=0;
+  const flush=end=>{ if(end>run){ const d=seg(false,run,end-run,C.h); host.appendChild(d); segs.push({el:d,start:run,end}); } };
+  const sc=el(dev==='desk'?'dscroll':'mscroll');
+  C.groups.forEach((g,i)=>{
+    const next=C.groups[i+1], gEnd = next? next[1] : C.h;
+    if (!g[2].length || !O || !OG[g[0]]) return;
+    flush(g[1]);
+    const o=OG[g[0]], oEnd = next && OG[next[0]] ? OG[next[0]][1] : O.h;
+    const u=document.createElement('div'); u.className='unit';
+    const closed=seg(false,g[1],gEnd-g[1],C.h); closed.classList.add('closed');
+    const open=seg(true,o[1],oEnd-o[1],O.h); open.classList.add('open');
+    segs.push({el:closed,start:g[1],end:gEnd});
+    const toggle=()=>{ const opening=!u.classList.contains('is-open'); u.classList.toggle('is-open',opening);
+      if(!opening && u.offsetTop < sc.scrollTop) sc.scrollTop = u.offsetTop - (dev==='desk'?100:130); };
+    btns(closed,g[2],g[1],'Show more',toggle); btns(open,o[2],o[1],'Show less',toggle);
+    u.appendChild(closed); u.appendChild(open); host.appendChild(u);
+    run=gEnd;
+  });
+  flush(C.h);
+  if (keepBottom) { const first=host.querySelector('img'); const go=()=>{ sc.scrollTop=sc.scrollHeight; }; if(first.complete) go(); else first.addEventListener('load',go,{once:true}); go(); }
+  if (O) { const p=new Image(); p.src=img(tlKey(dev,mode,true)); }
+}
+// swap every timeline image in place (theme or width change): same layout, so scroll and open messages stay put
+function retarget(){
+  document.querySelectorAll('.tl img').forEach(i=>{ const [dev,mode,open]=JSON.parse(i.dataset.tl); i.src=img(tlKey(dev,mode,open)); });
+  el('dscroll').style.setProperty('--tlw', (wideTl?1318:1039)+'px');
+}
+function yOf(dev, name){ const g=LAYOUT[`${dev}_${state.mode}`].groups.find(g=>g[0]===name); const y=g?g[1]:0; for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
+function chrome(){
+  const ov = state.mode==='today'?'today':'proposed', lq = state.glass==='liquid';
+  document.body.dataset.theme = state.theme;
+  el('stage').classList.toggle('liquid', lq);
+  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', state.icons==='off'?'off':'on')); });
+  // desktop pill
+  const [pw,ph]=PILL[ov]; const pb=el('dpillbg'); pb.style.width=pw+'px'; pb.className='pillbg '+(ov==='proposed'?'needs':'unread');
+  const pi=el('dpill'); pi.src=img('pill_'+ov); pi.width=pw-2; pi.height=ph-2; el('djump').style.width=pw+'px';
+  // phone
+  const ph2=el('room'); ph2.style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
+  el('movl').src = img(lq ? `mob_ovl_liquid_${ov}` : `mob_ovl_${ov}`);
+  const [x,y,w,h] = MPILL[lq?'liq':'std'][ov];
+  Object.assign(el('mpillg').style,{left:x+'px',top:y+'px',width:w+'px'}); el('mpillg').className='lg liq '+(ov==='proposed'?'needs':'unread');
+  Object.assign(el('mjump').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  el('sideToggle').setAttribute('aria-label', state.sidebar==='closed'?'Expand sidebar':'Collapse sidebar');
+  el('sideToggle').title = el('sideToggle').getAttribute('aria-label');
+}
+function setMode(){
+  build('desk', state.mode); build('mob', state.mode); retarget(); chrome();
+  const sc=(dev,m)=>(H[dev][m]/VIEW[dev]).toFixed(1);
+  el('stats').innerHTML = `<span>Screens of scrolling, desktop: <b>${sc('desk','today')}</b> as today · <b>${sc('desk','proposed')}</b> proposed · <b>${sc('desk','bubbles')}</b> with bubbles</span><span>Phone: <b>${sc('mob','today')}</b> as today · <b>${sc('mob','proposed')}</b> proposed · <b>${sc('mob','bubbles')}</b> with bubbles</span>`;
+}
+// sidebar: slide out / in. The chat keeps its narrow render while it grows, then swaps to the wide one
+// (and swaps to narrow first when it shrinks), so text never gets clipped mid-animation.
+function setSidebar(open, animate=true){
+  state.sidebar = open?'open':'closed'; const desk=el('desk');
+  if (!animate) { desk.classList.toggle('collapsed', !open); wideTl=!open; retarget(); chrome(); sync(); return; }
+  if (open) { wideTl=false; retarget(); }
+  desk.classList.toggle('collapsed', !open); chrome(); sync();
+  if (!open) { const p=el('panel'); const done=e=>{ if(e.target!==p || e.propertyName!=='width') return; p.removeEventListener('transitionend',done); if(state.sidebar==='closed'){ wideTl=true; retarget(); } };
+    p.addEventListener('transitionend',done); if (getComputedStyle(desk).getPropertyValue('--dur').trim()==='0s') { wideTl=true; retarget(); } }
+}
+el('sideClose').addEventListener('click',()=>setSidebar(false));
+el('sideOpen').addEventListener('click',()=>setSidebar(true));
+el('sideToggle').addEventListener('click',()=>setSidebar(state.sidebar==='closed'));
+el('djump').onclick=()=>{ const s=el('dscroll'); s.scrollTo({top: yOf('desk', JUMP_TO[state.mode]) - 96, behavior:'smooth'}); };
+el('mjump').onclick=()=>{ const s=el('mscroll'); s.scrollTo({top: yOf('mob', JUMP_TO[state.mode]) - 128, behavior:'smooth'}); };
+
+function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u);
+  document.querySelectorAll('.sw button').forEach(b=>{ for(const k of ['mode','glass','theme','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
+function sw(attr, apply){ document.querySelectorAll(`.sw button[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{ state[attr]=b.dataset[attr]; apply(); sync(); })); }
+sw('mode', setMode);
+sw('glass', chrome);
+sw('theme', ()=>{ retarget(); chrome(); });
+sw('icons', chrome);
+sw('show', ()=>{ el('stage').dataset.show=state.show; });
+document.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,textarea')) return; const k=e.key.toLowerCase();
+  if(k==='i'){ state.icons=state.icons==='on'?'off':'on'; chrome(); sync(); }
+  if(k==='d'){ state.theme=state.theme==='dark'?'light':'dark'; retarget(); chrome(); sync(); }
+  if(k==='['||k==='s'){ setSidebar(state.sidebar==='closed'); } });
+
+el('desk').classList.toggle('collapsed', state.sidebar==='closed');
+el('stage').dataset.show=state.show;
+setMode(); sync();
+// warm the other width so the swap after the slide is instant
+addEventListener('load',()=>setTimeout(()=>{ for (const w of [false,true]) { const keep=wideTl; wideTl=w; const p=new Image(); p.src=img(tlKey('desk',state.mode,false)); wideTl=keep; } },400));
+(function(){
+  const fit=el('deskFit'), desk=el('desk');
+  const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };
+  addEventListener('resize',run); run();
+})();
+(function(){
+  const fits=[...document.querySelectorAll('.phone-fit')];
+  const run=()=>{ const avail=fits[0].closest('.phones').clientWidth; const s=Math.min(1,(avail-22)/402);
+    fits.forEach(f=>{ f.style.width=(402*s+22)+'px'; f.style.height=(874*s+22)+'px'; f.firstElementChild.style.transform=`scale(${s})`; }); };
+  addEventListener('resize',run); run();
+})();
+</script>
+</body>
+</html>

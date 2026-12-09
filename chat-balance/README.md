@@ -4,17 +4,45 @@ Live: https://matty-morgs.github.io/octo-space/chat-balance/ (v2) · v1: https:/
 
 ## v2 · agent-heavy room (index.html)
 
-The main page is now the Release train room: 26 messages, 24 from agents, with As today / Proposed / Proposed + bubbles. Source: [AG2] Product page "↳ Chat / Agent-heavy room · stress test v2" (`2463:2`). The room script lives in `v2/room.json` and in a hidden text node on that page (`2464:37`); the frames are built from it with the library message rows plus the proposed components in "Components · proposed (agent-heavy chat)".
+The main page is the Release train room: 26 messages, 24 from agents, with As today / Proposed / Proposed + bubbles. Source: [AG2] Product page "↳ Chat / Agent-heavy room · stress test v2" (`2463:2`). The room script lives in `v2/room.json` and in a hidden text node on that page (`2464:37`).
 
-Renders in `v2/img/`: `*_base.png` (chrome, with the timeline kept in layout at 0% opacity so the composer stays put), `*_ovl_today|proposed.png` (header + jump pill / Activity bar, matted with `tools/matte.py`), and `*_tl_<mode>.png` (timelines, 2×). Jump targets and timeline heights are at the top of the script in `index.html`.
+`index.html` is generated: edit `tools/page.template.html` (markup, CSS, script) and `tools/notes.html` (the notes under the prototypes), then run `python3 tools/build_page.py`, which inlines `v3/layout.json`.
 
-Expanding: each timeline also has an `_open` render (every long message and agent run open, built as the "expanded (prototype)" frames). `v2/layout.json` (also inlined in `index.html`) holds each group's top and its Show more / agent run controls; the page slices the collapsed render at those groups and swaps in the open slice on click.
+### Switches
 
-Sidebar collapsed: `desk_base_rail.png`, `*_wide.png` timelines (1318 wide) and `desk_ovl_*_wide.png` (from "Desktop · Release train · proposed · sidebar collapsed (rail)"). The layout data is the same at both widths.
+Version, Standard / Liquid glass, Light / Dark, room icons on / off, sidebar open / closed (button, or S / [), Both / Desktop / Mobile. They all combine and the URL keeps them (`mode`, `glass`, `theme`, `icons`, `sidebar`, `show`). D flips the theme, I the room icons.
 
-Liquid glass: `desk_base*_liquid.png` (the v2 bases with the composer area cleared), `desk_composer_liquid(_wide).png` (composer contents, matted), `mob_base_liquid.png` and `mob_ovl_liquid_today|proposed.png` (status bar, capsule contents and Activity bar, from "Phone · Release train · proposed · liquid glass"). The glass itself is CSS, same recipe as v1.
+- **Standard** (frames at y 5200, dark at y 7600): flat and docked. The chat is edge to edge on Surface/Container, the sidebar sits on Background/Container. No divider, no card outline, no header hairline.
+- **Liquid glass** (frames at y 6400, dark at y 8800): chat card, glass sidebar / rail, header as glass pills (round sidebar button far left, room, actions, panels), floating composer, glass jump pill that keeps its tint.
+- **Dark**: the frames use the library's Color collection in Dark mode (explicit variable mode on the frame). Mention tint is Accent/Container in both themes.
+- **Sidebar**: closing slides the sidebar off to the left (0.24s) while the chat's left edge follows; the rail fades in. The chat keeps its narrow render while growing and swaps to the wide one at the end (and to narrow first when it shrinks).
 
-Standard vs liquid (Dec 8): Standard is flat (`desk_base_std*.png`, `desk_ovl_std_*.png`, from the "standard (flat)" frames): chat edge to edge, a divider between sidebar and chat, solid header with a hairline; the phone header is solid with a hairline (CSS). Liquid floats everything: `desk_base_liq_glass*.png` (chat card on the canvas, no composer, no sidebar), `desk_side_on|off.png` / `desk_rail.png` (sidebar and rail contents over a CSS glass panel), `desk_ovl_liq_*.png` and `mob_ovl_liquid_*.png` (pill contents without fill, so the pill glass and its tint come from CSS).
+### Renders (`v3/img/light|dark/`, all 2×)
+
+Desktop is built from layers, so the sidebar can slide and the chat can change width:
+
+| File | What | Placed at |
+|---|---|---|
+| `nav_std_on|off` | sidebar contents (flat) | 0,0 · 343×1024 |
+| `nav_liq_on|off` | sidebar contents without the sidebar button (liquid) | 8,8 · 327×1008, on CSS glass |
+| `rail_std`, `rail_liq` | nav rail with / without the expand button | 0,0 · 64×1008 / 6,8 · 52×1008 |
+| `hdr_std_l|r` | room header, left part and right part (right-anchored) | panel 0,0 |
+| `hdr_liq_l|r` | glass header pill contents; CSS draws the capsules | panel 0,0 |
+| `pill_today|proposed` | jump pill contents; CSS draws the fill / glass and tint | centred, top 76 (liquid 66) |
+| `comp_l`, `comp_r`, `hint` | composer contents (left, send) and the hint line; CSS draws the box | panel 24,872 (liquid 878) |
+| `desk_tl_<mode>(_open)(_wide)` | timelines, 1039 or 1318 wide | panel 24,0 |
+| `mob_base`, `mob_ovl_*`, `mob_ovl_liquid_*` | phone chrome (opaque base, matted overlays) | 0,0 |
+| `mob_tl_<mode>(_open)` | phone timelines | 1,1 |
+
+`v3/layout.json` holds each timeline's group tops and its Show more / agent-run controls (same for both widths and both themes).
+
+### Re-exporting
+
+- Layers that sit on glass or on CSS backgrounds are matted: lay the clones out on one board, render it on white and on black (`get_screenshot` of the board after `rescale(2)`), crop and run the matte (`tools/matte.py`). For dark, put the clones in a frame with the Color collection set to Dark.
+- Timelines: clone Messages / Timeline, top padding 0, hug height, fill bound to Surface/Container, explicit Color mode (and Platform = Mobile for phone clones, or the text wraps at desktop sizes), then `rescale(2)`. Read sizes and positions in a later call: values read in the same script as `rescale` are stale.
+- Wide desktop timelines: pin every Message/Quote card to its narrow width so the layout matches the narrow render.
+- Phone layout data: read group tops and controls from the 2× clones and halve them (the 2× render wraps a little differently from the 1× frame).
+- Delete the scratch copies from the Figma page afterwards.
 
 The first stress test (UI bugs room) is kept as `v1.html`.
 
