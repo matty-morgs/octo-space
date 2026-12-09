@@ -150,7 +150,23 @@ a{color:inherit}
 .notes b{font-weight:600;font-size:14px}
 .notes span{color:var(--text-2);font-size:14px}
 .notes h2{grid-column:1/-1;margin:8px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);font-weight:500}
-@media (max-width:760px){.top,.stage,.notes,.stats{padding-left:16px;padding-right:16px}}
+@media (max-width:760px){
+  .top,.stage,.notes,.stats{padding-left:16px;padding-right:16px}
+  /* phone: the switches become one sticky row you swipe sideways. A swipe scrolls the row, a tap still hits a button
+     (browsers only fire a tap when the finger barely moves). The fade at the right edge says there is more. */
+  .top{display:contents}
+  .top > div:first-child{padding:24px 16px 4px}
+  .top h1{font-size:22px}
+  .controls{position:sticky;top:0;z-index:30;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+    scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 16px;padding:10px 16px;margin-top:8px;
+    background:color-mix(in srgb,var(--canvas) 84%,transparent);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  .controls::-webkit-scrollbar{display:none}
+  .controls > *{flex:none;scroll-snap-align:start}
+  .controls .v1{padding-right:40px}
+  .sw button{padding:8px 12px;min-height:36px}
+  .stage{padding-top:12px}
+}
 @media (prefers-reduced-motion:reduce){.desk{--dur:0s}.rail,.desk.collapsed .rail{transition:none}}
 </style>
 </head>
@@ -247,7 +263,7 @@ a{color:inherit}
         <div class="solid reg"></div>
         <div class="edge liq"></div>
         <div class="lg liq" style="left:12px;top:66px;width:44px"></div>
-        <div class="lg liq" style="left:64px;top:66px;width:138px"></div>
+        <div class="lg liq" style="left:64px;top:66px;width:129px"></div>
         <div class="lg liq" style="left:224px;top:66px;width:166px"></div>
         <div class="lg liq" style="left:12px;top:790px;width:44px"></div>
         <div class="lg liq" style="left:64px;top:790px;width:326px"></div>
@@ -295,6 +311,7 @@ const el = id=>document.getElementById(id);
 const state={mode:'proposed',glass:'strip',theme:'light',size:'s',lead:'std',icons:'on',sidebar:'open',show:'both'};
 const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
 if(!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) state.theme='dark';
+if(!q.get('show') && matchMedia('(max-width: 760px)').matches) state.show='mobile';
 let wideTl = state.sidebar==='closed';            // which timeline width is showing on desktop
 const img = k => `v3/img/${state.theme}/${k}.png`;
 // type variants exist for Proposed; 14/22 (phone 15/22) is the base render
