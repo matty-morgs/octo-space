@@ -14,7 +14,7 @@
 :root,body[data-theme="light"]{
   --canvas:#f4f4f4;--surface:#fff;--line:#dcdad8;--ink:#1b1919;--text-2:#666360;
   --seg:#e9e8e7;--seg-on:#fff;--frame:#1b1919;--frame-edge:#3a3836;
-  --glass:rgba(255,255,255,.55);--glass-edge:rgba(255,255,255,.7);--glass-hi:rgba(255,255,255,.6);--glass-shadow:rgba(27,25,25,.08);
+  --glass:rgba(255,255,255,.55);--glass-edge:rgba(255,255,255,.7);--glass-line:rgba(27,25,25,.10);--side-glass:rgba(246,245,244,.74);--glass-hi:rgba(255,255,255,.6);--glass-shadow:rgba(27,25,25,.08);
   --strip-a:rgba(255,255,255,.88);--strip-b:rgba(255,255,255,.82);--strip-c:rgba(255,255,255,0);
   --needs:#fcf5f3;--needs-line:#f6c5b1;--needs-glass:rgba(252,236,226,.62);--needs-glass-edge:rgba(246,197,177,.95);
   --card-shadow:0 1px 3px rgba(27,25,25,.05),0 8px 24px rgba(27,25,25,.05);--hover:rgba(27,25,25,.05);
@@ -23,7 +23,7 @@
 body[data-theme="dark"]{
   --canvas:#1b1919;--surface:#282624;--line:#4f4d4a;--ink:#f4f4f4;--text-2:#a8a49f;
   --seg:#343231;--seg-on:#4f4d4a;--frame:#0b0a0a;--frame-edge:#3a3836;
-  --glass:rgba(40,38,36,.55);--glass-edge:rgba(255,255,255,.08);--glass-hi:rgba(255,255,255,.06);--glass-shadow:rgba(0,0,0,.35);
+  --glass:rgba(40,38,36,.55);--glass-edge:rgba(255,255,255,.08);--glass-line:rgba(255,255,255,.11);--side-glass:rgba(27,25,25,.72);--glass-hi:rgba(255,255,255,.06);--glass-shadow:rgba(0,0,0,.35);
   --strip-a:rgba(40,38,36,.9);--strip-b:rgba(40,38,36,.84);--strip-c:rgba(40,38,36,0);
   --needs:#27180f;--needs-line:#47250e;--needs-glass:rgba(39,24,15,.66);--needs-glass-edge:rgba(110,58,24,.9);
   --card-shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);--hover:rgba(255,255,255,.06);
@@ -66,7 +66,7 @@ a{color:inherit}
 .jump{position:absolute;border:0;padding:0;background:transparent;border-radius:16px;cursor:pointer;z-index:5}
 .lg{position:absolute;pointer-events:none;background:var(--glass);
   -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
-  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+  box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
 .liq{display:none}
 .liquid .liq{display:block}
 .liquid .reg{display:none}
@@ -76,6 +76,12 @@ a{color:inherit}
   -webkit-mask-image:linear-gradient(#000 var(--solid),transparent);mask-image:linear-gradient(#000 var(--solid),transparent)}
 
 /* ---------- desktop ---------- */
+.content{position:absolute;left:0;top:0;right:0;bottom:0;transition:left var(--dur) var(--ease)}
+.liquid .desk{background:var(--surface)}
+.liquid .panel,.liquid .desk.collapsed .panel{left:0;top:0;width:1440px;height:1024px;border-radius:0;box-shadow:none;transition:none}
+.liquid .content{left:343px}
+.liquid .desk.collapsed .content{left:64px}
+.sidebar .lg,.rail .lg{background:var(--side-glass)}
 .desk-fit{position:relative}
 .desk{position:relative;width:1440px;height:1024px;background:var(--canvas);border-radius:16px;overflow:hidden;box-shadow:var(--page-shadow);transform-origin:top left;flex:none;--ease:cubic-bezier(.32,.72,0,1);--dur:.24s}
 /* sidebar: slides out to the left as the chat grows (Slack-style) */
@@ -88,37 +94,36 @@ a{color:inherit}
 .panel{position:absolute;left:343px;top:0;width:1097px;height:1024px;overflow:hidden;background:var(--surface);z-index:1;
   transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
 .desk.collapsed .panel{left:64px;width:1376px}
-.liquid .panel{top:8px;width:1089px;height:1008px;border-radius:12px;box-shadow:var(--card-shadow)}
-.liquid .desk.collapsed .panel{width:1368px}
 .panel .scroll{left:24px;top:0;width:var(--tlw);height:872px}
-.liquid .panel .scroll{height:1008px}
+.liquid .panel .scroll{height:1024px}
 .scroll .pad{height:88px}
 .panel .scroll .tail{height:0}
 .liquid .panel .scroll .tail{height:140px}
 .hdr{position:absolute;left:0;top:0;right:0;height:64px;background:var(--surface)}
 .panel .strip{height:84px;--solid:76%}
 .r0{right:0}
-.cap{border-radius:22px;height:44px;top:10px}
+.cap{border-radius:24px;height:48px;top:8px}
 .pillbg{position:absolute;top:76px;left:50%;height:32px;border-radius:16px;transform:translateX(-50%);pointer-events:none;
   background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),0 4px 16px var(--glass-shadow)}
 .pillbg.needs{background:var(--needs);box-shadow:inset 0 0 0 1px var(--needs-line),0 4px 16px var(--glass-shadow)}
-.liquid .pillbg{top:66px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
-  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.liquid .pillbg{top:68px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
 .liquid .pillbg.needs{background:var(--needs-glass);box-shadow:inset 0 0 0 1px var(--needs-glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
 .pillimg{top:77px;left:50%;transform:translateX(-50%)}
-.liquid .pillimg{top:67px}
+.liquid .pillimg{top:69px}
 .panel .jump{top:76px;left:50%;height:32px;transform:translateX(-50%)}
-.liquid .panel .jump{top:66px}
+.liquid .panel .jump{top:68px}
 .compbox{position:absolute;left:24px;right:32px;top:872px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-.liquid .compbox{top:878px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
-  box-shadow:inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
+.liquid .compbox{top:894px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
 .comp{top:872px}
-.liquid .comp{top:878px}
+.liquid .comp{top:894px}
 .comp.r{right:32px}
 .hint{left:24px;top:990px}
 #sideClose{left:297px;top:12px;width:32px;height:32px}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
-#sideToggle{left:12px;top:10px;width:44px;height:44px;border-radius:22px}
+#sideToggle{left:12px;top:8px;width:48px;height:48px;border-radius:24px}
+.sw[aria-disabled="true"]{opacity:.45}
 
 /* ---------- phone ---------- */
 .phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
@@ -169,6 +174,16 @@ a{color:inherit}
       <button aria-pressed="true" data-theme="light">Light</button>
       <button aria-pressed="false" data-theme="dark">Dark</button>
     </div>
+    <div class="sw" role="group" aria-label="Text size" id="swSize" title="Message text size (Proposed). Phone runs one step up: 15 / 16 / 17">
+      <button aria-pressed="true" data-size="s">Text 14</button>
+      <button aria-pressed="false" data-size="m">15</button>
+      <button aria-pressed="false" data-size="l">16</button>
+    </div>
+    <div class="sw" role="group" aria-label="Line spacing" id="swLead" title="Message line spacing (Proposed)">
+      <button aria-pressed="false" data-lead="tight">Tight</button>
+      <button aria-pressed="true" data-lead="std">Standard</button>
+      <button aria-pressed="false" data-lead="rel">Relaxed</button>
+    </div>
     <div class="sw" role="group" aria-label="Room icons in the sidebar">
       <button aria-pressed="true" data-icons="on">Room icons on</button>
       <button aria-pressed="false" data-icons="off">Room icons off</button>
@@ -200,18 +215,18 @@ a{color:inherit}
           <img class="layer liq" data-k="rail_liq" style="left:6px;top:8px" width="52" height="1008" alt="">
           <button class="hit reg" id="sideOpen" aria-label="Expand sidebar" title="Expand sidebar"></button>
         </div>
-        <div class="panel" id="panel">
+        <div class="panel" id="panel"><div class="content">
           <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
           <div class="hdr reg"></div>
           <img class="layer reg" data-k="hdr_std_l" style="left:0;top:0" width="680" height="64" alt="">
           <img class="layer reg r0" data-k="hdr_std_r" style="top:0" width="417" height="64" alt="">
           <div class="strip liq"></div>
-          <div class="lg liq cap" style="left:12px;width:44px"></div>
-          <div class="lg liq cap" style="left:64px;width:442px"></div>
-          <div class="lg liq cap" style="right:259px;width:154px"></div>
-          <div class="lg liq cap" style="right:12px;width:239px"></div>
-          <img class="layer liq" data-k="hdr_liq_l" style="left:0;top:0" width="520" height="64" alt="">
-          <img class="layer liq r0" data-k="hdr_liq_r" style="top:0" width="439" height="64" alt="">
+          <div class="lg liq cap" style="left:12px;width:48px"></div>
+          <div class="lg liq cap" style="left:68px;width:444px"></div>
+          <div class="lg liq cap" style="right:263px;width:158px"></div>
+          <div class="lg liq cap" style="right:12px;width:243px"></div>
+          <img class="layer liq" data-k="hdr_liq_l" style="left:0;top:0" width="525" height="64" alt="">
+          <img class="layer liq r0" data-k="hdr_liq_r" style="top:0" width="429" height="64" alt="">
           <button class="hit liq" id="sideToggle" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
           <div class="pillbg" id="dpillbg"></div>
           <img class="layer pillimg" id="dpill" alt="">
@@ -220,7 +235,7 @@ a{color:inherit}
           <img class="layer comp" data-k="comp_l" style="left:24px" width="450" height="114" alt="">
           <img class="layer comp r" data-k="comp_r" width="60" height="114" alt="">
           <img class="layer hint reg" data-k="hint" width="280" height="16" alt="">
-        </div>
+        </div></div>
       </div>
     </div>
   </section>
@@ -248,27 +263,30 @@ __NOTES__
 
 <script>
 const LAYOUT = __LAYOUT__;
-const H = {desk:{today:LAYOUT.desk_today.h,proposed:LAYOUT.desk_proposed.h,bubbles:LAYOUT.desk_bubbles.h}, mob:{today:LAYOUT.mob_today.h,proposed:LAYOUT.mob_proposed.h,bubbles:LAYOUT.mob_bubbles.h}};
 // where the pill jumps to: the unread line (as today) or Igor's message (proposed)
 const JUMP_TO = {today:'New line', proposed:'Message group · Igor Komolov · 9:31 AM', bubbles:'Message group · Igor Komolov · 9:31 AM'};
 const VIEW = {desk:854, mob:722};
 const PILL = {today:[200,32], proposed:[330,32]};
 const MPILL = {std:{today:[101,681,199,32],proposed:[36,681,330,32]}, liq:{today:[100,747,200,32],proposed:[35,747,330,32]}};
 const el = id=>document.getElementById(id);
-const state={mode:'proposed',glass:'strip',theme:'light',icons:'on',sidebar:'open',show:'both'};
+const state={mode:'proposed',glass:'strip',theme:'light',size:'s',lead:'std',icons:'on',sidebar:'open',show:'both'};
 const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
 if(!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) state.theme='dark';
 let wideTl = state.sidebar==='closed';            // which timeline width is showing on desktop
 const img = k => `v3/img/${state.theme}/${k}.png`;
-const tlKey = (dev, mode, open) => `${dev}_tl_${mode}${open?'_open':''}${dev==='desk'&&wideTl?'_wide':''}`;
-const SEGS = {desk:[], mob:[]};
+// type variants exist for Proposed; 14/22 (phone 15/22) is the base render
+const variant = () => (state.mode==='proposed' && !(state.size==='s' && state.lead==='std')) ? `_${state.size}-${state.lead}` : '';
+const layoutKey = (dev, open) => { const k=`${dev}_${state.mode}${variant()}${open?'_open':''}`; return (dev==='desk' && wideTl && LAYOUT[k+'_wide']) ? k+'_wide' : k; };
+const tlKey = (dev, open) => `${dev}_tl_${state.mode}${variant()}${open?'_open':''}${dev==='desk'&&wideTl?'_wide':''}`;
+const SEGS = {desk:[], mob:[]}, CUR = {desk:null, mob:null};
 
-function build(dev, mode, keepBottom=true){
-  const C=LAYOUT[`${dev}_${mode}`], O=LAYOUT[`${dev}_${mode}_open`];
+// build a timeline; keep = {open:[group names], frac, bottom} to carry state across a rebuild
+function build(dev, keep){
+  const C=LAYOUT[layoutKey(dev,false)], O=LAYOUT[layoutKey(dev,true)]; CUR[dev]=C;
   const host=el(dev==='desk'?'dtl':'mtl'); host.innerHTML=''; const segs=SEGS[dev]=[];
   const OG = O ? Object.fromEntries(O.groups.map(g=>[g[0],g])) : {};
   const seg=(open,top,h,H)=>{ const d=document.createElement('div'); d.className='seg'; d.style.height=h+'px'; const i=document.createElement('img');
-    i.dataset.tl=JSON.stringify([dev,mode,open]); i.src=img(tlKey(dev,mode,open)); i.alt=''; i.draggable=false; Object.assign(i.style,{height:H+'px',marginTop:(-top)+'px'}); d.appendChild(i); return d; };
+    i.dataset.open=open?1:''; i.dataset.dev=dev; i.src=img(tlKey(dev,open)); i.alt=''; i.draggable=false; Object.assign(i.style,{height:H+'px',marginTop:(-top)+'px'}); d.appendChild(i); return d; };
   const btns=(d,ctrls,top,label,onClick)=>ctrls.forEach(([x,y,w,h])=>{ const b=document.createElement('button'); b.className='xbtn'; b.setAttribute('aria-label',label); Object.assign(b.style,{left:x+'px',top:(y-top)+'px',width:w+'px',height:h+'px'}); b.addEventListener('click',onClick); d.appendChild(b); });
   let run=0;
   const flush=end=>{ if(end>run){ const d=seg(false,run,end-run,C.h); host.appendChild(d); segs.push({el:d,start:run,end}); } };
@@ -278,57 +296,62 @@ function build(dev, mode, keepBottom=true){
     if (!g[2].length || !O || !OG[g[0]]) return;
     flush(g[1]);
     const o=OG[g[0]], oEnd = next && OG[next[0]] ? OG[next[0]][1] : O.h;
-    const u=document.createElement('div'); u.className='unit';
+    const u=document.createElement('div'); u.className='unit'; u.dataset.g=g[0];
     const closed=seg(false,g[1],gEnd-g[1],C.h); closed.classList.add('closed');
     const open=seg(true,o[1],oEnd-o[1],O.h); open.classList.add('open');
     segs.push({el:closed,start:g[1],end:gEnd});
     const toggle=()=>{ const opening=!u.classList.contains('is-open'); u.classList.toggle('is-open',opening);
       if(!opening && u.offsetTop < sc.scrollTop) sc.scrollTop = u.offsetTop - (dev==='desk'?100:130); };
     btns(closed,g[2],g[1],'Show more',toggle); btns(open,o[2],o[1],'Show less',toggle);
+    if (keep && keep.open.includes(g[0])) u.classList.add('is-open');
     u.appendChild(closed); u.appendChild(open); host.appendChild(u);
     run=gEnd;
   });
   flush(C.h);
-  if (keepBottom) { const first=host.querySelector('img'); const go=()=>{ sc.scrollTop=sc.scrollHeight; }; if(first.complete) go(); else first.addEventListener('load',go,{once:true}); go(); }
-  if (O) { const p=new Image(); p.src=img(tlKey(dev,mode,true)); }
+  const place=()=>{ if(!keep || keep.bottom) sc.scrollTop=sc.scrollHeight; else sc.scrollTop=keep.frac*sc.scrollHeight; };
+  const first=host.querySelector('img'); if(first.complete) place(); else first.addEventListener('load',place,{once:true}); place();
+  if (O) { const p=new Image(); p.src=img(tlKey(dev,true)); }
 }
-// swap every timeline image in place (theme or width change): same layout, so scroll and open messages stay put
+const snapshot = dev => { const sc=el(dev==='desk'?'dscroll':'mscroll'), host=el(dev==='desk'?'dtl':'mtl');
+  return {open:[...host.querySelectorAll('.unit.is-open')].map(u=>u.dataset.g), frac:sc.scrollTop/(sc.scrollHeight||1), bottom: sc.scrollTop+sc.clientHeight >= sc.scrollHeight-4}; };
+// same layout (theme change, or a width change where both widths share one layout): swap images in place
 function retarget(){
-  document.querySelectorAll('.tl img').forEach(i=>{ const [dev,mode,open]=JSON.parse(i.dataset.tl); i.src=img(tlKey(dev,mode,open)); });
+  document.querySelectorAll('.tl img').forEach(i=>{ i.src=img(tlKey(i.dataset.dev, !!i.dataset.open)); });
   el('dscroll').style.setProperty('--tlw', (wideTl?1318:1039)+'px');
 }
-function yOf(dev, name){ const g=LAYOUT[`${dev}_${state.mode}`].groups.find(g=>g[0]===name); const y=g?g[1]:0; for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
+function setWidth(wide){ const before=layoutKey('desk',false); wideTl=wide;
+  if (layoutKey('desk',false)!==before || LAYOUT[before+'_wide']) { const k=snapshot('desk'); el('dscroll').style.setProperty('--tlw',(wideTl?1318:1039)+'px'); build('desk',k); }
+  else retarget(); }
+function yOf(dev, name){ const g=CUR[dev].groups.find(g=>g[0]===name); const y=g?g[1]:0; for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
 function chrome(){
   const ov = state.mode==='today'?'today':'proposed', lq = state.glass==='liquid';
   document.body.dataset.theme = state.theme;
   el('stage').classList.toggle('liquid', lq);
   document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', state.icons==='off'?'off':'on')); });
-  // desktop pill
   const [pw,ph]=PILL[ov]; const pb=el('dpillbg'); pb.style.width=pw+'px'; pb.className='pillbg '+(ov==='proposed'?'needs':'unread');
   const pi=el('dpill'); pi.src=img('pill_'+ov); pi.width=pw-2; pi.height=ph-2; el('djump').style.width=pw+'px';
-  // phone
   const ph2=el('room'); ph2.style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
   el('movl').src = img(lq ? `mob_ovl_liquid_${ov}` : `mob_ovl_${ov}`);
   const [x,y,w,h] = MPILL[lq?'liq':'std'][ov];
   Object.assign(el('mpillg').style,{left:x+'px',top:y+'px',width:w+'px'}); el('mpillg').className='lg liq '+(ov==='proposed'?'needs':'unread');
   Object.assign(el('mjump').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  el('sideToggle').setAttribute('aria-label', state.sidebar==='closed'?'Expand sidebar':'Collapse sidebar');
-  el('sideToggle').title = el('sideToggle').getAttribute('aria-label');
+  const lab = state.sidebar==='closed'?'Expand sidebar':'Collapse sidebar'; el('sideToggle').setAttribute('aria-label', lab); el('sideToggle').title = lab;
+  for (const id of ['swSize','swLead']) el(id).setAttribute('aria-disabled', state.mode==='proposed'?'false':'true');
 }
-function setMode(){
-  build('desk', state.mode); build('mob', state.mode); retarget(); chrome();
-  const sc=(dev,m)=>(H[dev][m]/VIEW[dev]).toFixed(1);
+function stats(){
+  const v=variant(), sc=(dev,m)=>(LAYOUT[`${dev}_${m}${m==='proposed'?v:''}`].h/VIEW[dev]).toFixed(1);
   el('stats').innerHTML = `<span>Screens of scrolling, desktop: <b>${sc('desk','today')}</b> as today · <b>${sc('desk','proposed')}</b> proposed · <b>${sc('desk','bubbles')}</b> with bubbles</span><span>Phone: <b>${sc('mob','today')}</b> as today · <b>${sc('mob','proposed')}</b> proposed · <b>${sc('mob','bubbles')}</b> with bubbles</span>`;
 }
+function setMode(){ el('dscroll').style.setProperty('--tlw',(wideTl?1318:1039)+'px'); build('desk'); build('mob'); chrome(); stats(); }
+function setType(){ if (state.mode!=='proposed') { chrome(); return; } const kd=snapshot('desk'), km=snapshot('mob'); build('desk',kd); build('mob',km); chrome(); stats(); }
 // sidebar: slide out / in. The chat keeps its narrow render while it grows, then swaps to the wide one
 // (and swaps to narrow first when it shrinks), so text never gets clipped mid-animation.
-function setSidebar(open, animate=true){
+function setSidebar(open){
   state.sidebar = open?'open':'closed'; const desk=el('desk');
-  if (!animate) { desk.classList.toggle('collapsed', !open); wideTl=!open; retarget(); chrome(); sync(); return; }
-  if (open) { wideTl=false; retarget(); }
+  if (open) setWidth(false);
   desk.classList.toggle('collapsed', !open); chrome(); sync();
-  if (!open) { const p=el('panel'); const done=e=>{ if(e.target!==p || e.propertyName!=='width') return; p.removeEventListener('transitionend',done); if(state.sidebar==='closed'){ wideTl=true; retarget(); } };
-    p.addEventListener('transitionend',done); if (getComputedStyle(desk).getPropertyValue('--dur').trim()==='0s') { wideTl=true; retarget(); } }
+  if (!open) { const t = parseFloat(getComputedStyle(desk).getPropertyValue('--dur'))*1000 || 0;
+    setTimeout(()=>{ if(state.sidebar==='closed' && !wideTl) setWidth(true); }, t+20); }
 }
 el('sideClose').addEventListener('click',()=>setSidebar(false));
 el('sideOpen').addEventListener('click',()=>setSidebar(true));
@@ -337,11 +360,13 @@ el('djump').onclick=()=>{ const s=el('dscroll'); s.scrollTo({top: yOf('desk', JU
 el('mjump').onclick=()=>{ const s=el('mscroll'); s.scrollTo({top: yOf('mob', JUMP_TO[state.mode]) - 128, behavior:'smooth'}); };
 
 function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u);
-  document.querySelectorAll('.sw button').forEach(b=>{ for(const k of ['mode','glass','theme','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
+  document.querySelectorAll('.sw button').forEach(b=>{ for(const k of ['mode','glass','theme','size','lead','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
 function sw(attr, apply){ document.querySelectorAll(`.sw button[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{ state[attr]=b.dataset[attr]; apply(); sync(); })); }
 sw('mode', setMode);
 sw('glass', chrome);
 sw('theme', ()=>{ retarget(); chrome(); });
+sw('size', setType);
+sw('lead', setType);
 sw('icons', chrome);
 sw('show', ()=>{ el('stage').dataset.show=state.show; });
 document.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,textarea')) return; const k=e.key.toLowerCase();
@@ -352,8 +377,7 @@ document.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey||e.ta
 el('desk').classList.toggle('collapsed', state.sidebar==='closed');
 el('stage').dataset.show=state.show;
 setMode(); sync();
-// warm the other width so the swap after the slide is instant
-addEventListener('load',()=>setTimeout(()=>{ for (const w of [false,true]) { const keep=wideTl; wideTl=w; const p=new Image(); p.src=img(tlKey('desk',state.mode,false)); wideTl=keep; } },400));
+addEventListener('load',()=>setTimeout(()=>{ const keep=wideTl; for (const w of [false,true]) { wideTl=w; const p=new Image(); p.src=img(tlKey('desk',false)); } wideTl=keep; },400));
 (function(){
   const fit=el('deskFit'), desk=el('desk');
   const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };

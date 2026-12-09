@@ -13,9 +13,11 @@ The main page is the Release train room: 26 messages, 24 from agents, with As to
 Version, Standard / Liquid glass, Light / Dark, room icons on / off, sidebar open / closed (button, or S / [), Both / Desktop / Mobile. They all combine and the URL keeps them (`mode`, `glass`, `theme`, `icons`, `sidebar`, `show`). D flips the theme, I the room icons.
 
 - **Standard** (frames at y 5200, dark at y 7600): flat and docked. The chat is edge to edge on Surface/Container, the sidebar sits on Background/Container. No divider, no card outline, no header hairline.
-- **Liquid glass** (frames at y 6400, dark at y 8800): chat card, glass sidebar / rail, header as glass pills (round sidebar button far left, room, actions, panels), floating composer, glass jump pill that keeps its tint.
+- **Liquid glass** (frames at y 6400, dark at y 8800): chat full-bleed with no card or border, sidebar / rail floating over it as glass (light glass has a fine dark hairline), header as glass pills (round sidebar button far left, room, actions, panels), floating composer, glass jump pill that keeps its tint.
 - **Dark**: the frames use the library's Color collection in Dark mode (explicit variable mode on the frame). Mention tint is Accent/Container in both themes.
 - **Sidebar**: closing slides the sidebar off to the left (0.24s) while the chat's left edge follows; the rail fades in. The chat keeps its narrow render while growing and swaps to the wide one at the end (and to narrow first when it shrinks).
+
+- **Text size / line spacing** (Proposed only): `size` s/m/l = desktop 14/15/16 (phone 15/16/17), `lead` tight/std/rel = −2 / 0 / +2px from standard (desktop 14/22, 15/23, 16/24). Only layers named “Message” change. Renders: `desk_tl_proposed_<size>-<lead>(_open)(_wide)`, `mob_tl_proposed_<size>-<lead>(_open)`; 14 · standard is the base render. Wide layouts can differ from narrow at larger sizes, so they have their own `_wide` keys in `v3/layout.json`, and the page rebuilds (keeping open messages) when the width changes.
 
 ### Renders (`v3/img/light|dark/`, all 2×)
 
@@ -42,6 +44,7 @@ Desktop is built from layers, so the sidebar can slide and the chat can change w
 - Timelines: clone Messages / Timeline, top padding 0, hug height, fill bound to Surface/Container, explicit Color mode (and Platform = Mobile for phone clones, or the text wraps at desktop sizes), then `rescale(2)`. Read sizes and positions in a later call: values read in the same script as `rescale` are stale.
 - Wide desktop timelines: pin every Message/Quote card to its narrow width so the layout matches the narrow render.
 - Phone layout data: read group tops and controls from the 2× clones and halve them (the 2× render wraps a little differently from the 1× frame).
+- Type variants: clone first, then retype in a separate call (some instance layers are not reachable in the same call as the clone): unbind fontSize on each “Message” text, set size and line height per range, then `rescale(2)`. Timeline renders are palette-compressed with `imagequant` (256 colours) to keep the repo small.
 - Delete the scratch copies from the Figma page afterwards.
 
 The first stress test (UI bugs room) is kept as `v1.html`.
