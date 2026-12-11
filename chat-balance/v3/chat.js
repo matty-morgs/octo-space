@@ -117,14 +117,14 @@ function runHTML(fd, fi, c){
 }
 function introHTML(c){
   const inv = (c.mode==='today' || c.dev==='mob') ? `<div class="inv"><button class="invite">${ic('user-plus')}Invite people</button></div>` : '';
-  return `<div class="intro" data-id="intro"><div class="mark"><img src="v3/av/room.png" alt=""></div><h2>${esc(R.room)}</h2><div class="meta">${esc(R.created)}. This is the start of this room.</div>${inv}</div>`;
+  return `<div class="intro" data-id="intro"><div class="mark"><img src="v3/av/room.png" alt=""></div><h2>${esc(R.room)}</h2><div class="meta">${esc(R.created)}. This is the start of the room.</div>${inv}</div>`;
 }
 const eventsHTML = () => `<div class="events" data-id="events">${R.events.map(([w,what,t])=>`<div class="event">${ic('user-plus')}<span>${esc(w)} ${esc(what)}</span><span class="when">16 Oct, ${t}</span></div>`).join('')}</div>`;
 function joinsHTML(c){
   const open=c.ui.joins, faces=`<span class="faces">${['qingyun','Vidhu Tanwar','Mark','Vidhu’s release manager'].map(w=>av(w)).join('')}</span>`;
   return `<div class="joins" data-id="joins"><button class="jbtn" data-act="joins" aria-expanded="${open}" title="${open?'Hide':'See'} each join and invite">${faces}<span class="txt">${esc(R.eventsSummary)}</span><span class="when">16 Oct, 05:34–06:02</span>${ic(open?'caret-up':'caret-down')}</button>${c.dev==='desk'?`<button class="invite">${ic('user-plus')}Invite people</button>`:''}</div>${open?eventsHTML():''}`;
 }
-const catchHTML = () => `<div class="catch"><div class="hd">${ic('sparkle')}<b>Catch up</b><span>26 new since 9:00 AM</span></div><div class="sum"><p>${esc(R.catchup.lines.join(' '))}</p></div><div class="ft"><button data-act="first">Jump to first unread</button><span>·</span><button data-act="hidecatch">Hide</button></div></div>`;
+const catchHTML = () => `<div class="catch"><div class="hd">${ic('sparkle')}<b>Catch up</b><span>26 new since 9:00 AM</span></div><div class="sum">${R.catchup.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div><div class="ft"><button data-act="first">Jump to first unread</button><span>·</span><button data-act="hidecatch">Hide</button></div></div>`;
 
 function tlHTML(c){
   const P = c.mode!=='today', out=[introHTML(c), P?joinsHTML(c):eventsHTML(), '<div class="day">Today</div>',
