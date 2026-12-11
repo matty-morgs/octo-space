@@ -36,7 +36,12 @@ a{color:inherit}
 .top{max-width:1520px;margin:0 auto;padding:40px 32px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .top h1{margin:0;font-size:28px;letter-spacing:-.015em;font-weight:600}
 .top p{margin:6px 0 0;color:var(--text-2);max-width:780px}
-.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.controls{display:flex;gap:12px 16px;flex-wrap:wrap;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ctl-l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding-left:4px;white-space:nowrap}
+.ctl-l em{font-style:normal;font-weight:500;letter-spacing:.02em;text-transform:none;display:none}
+.ctl.off .ctl-l em{display:inline}
+.ctl .v1{display:inline-flex;align-items:center;min-height:38px;padding-left:4px}
 .sw{display:inline-flex;background:var(--seg);border-radius:10px;padding:3px}
 .sw button{font:inherit;border:0;background:none;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap}
 .sw button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 2px rgba(27,25,25,.12)}
@@ -123,7 +128,7 @@ a{color:inherit}
 #sideClose{left:297px;top:12px;width:32px;height:32px}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
 #sideToggle{left:12px;top:8px;width:48px;height:48px;border-radius:24px}
-.sw[aria-disabled="true"]{opacity:.45}
+.ctl.off .sw{opacity:.45}
 
 /* ---------- phone ---------- */
 .phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
@@ -163,7 +168,8 @@ a{color:inherit}
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
   .controls::-webkit-scrollbar{display:none}
   .controls > *{flex:none;scroll-snap-align:start}
-  .controls .v1{padding-right:40px}
+  .controls > .ctl:last-child{padding-right:40px}
+  .controls{align-items:flex-end}
   .sw button{padding:8px 12px;min-height:36px}
   .stage{padding-top:12px}
 }
@@ -177,39 +183,46 @@ a{color:inherit}
     <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Scroll the chats, open the “Show more” and folded agent runs, tap the pill at the top to jump, and open or close the sidebar.</p>
   </div>
   <div class="controls">
-    <div class="sw" role="group" aria-label="Version">
-      <button aria-pressed="false" data-mode="today">As today</button>
-      <button aria-pressed="true" data-mode="proposed">Proposed</button>
-      <button aria-pressed="false" data-mode="bubbles">Proposed + bubbles</button>
-    </div>
-    <div class="sw" role="group" aria-label="Glass">
-      <button aria-pressed="true" data-glass="strip">Standard</button>
-      <button aria-pressed="false" data-glass="liquid">Liquid glass</button>
-    </div>
-    <div class="sw" role="group" aria-label="Theme">
-      <button aria-pressed="true" data-theme="light">Light</button>
-      <button aria-pressed="false" data-theme="dark">Dark</button>
-    </div>
-    <div class="sw" role="group" aria-label="Text size" id="swSize" title="Message text size (Proposed). Phone runs one step up: 15 / 16 / 17">
-      <button aria-pressed="true" data-size="s">Text 14</button>
-      <button aria-pressed="false" data-size="m">15</button>
-      <button aria-pressed="false" data-size="l">16</button>
-    </div>
-    <div class="sw" role="group" aria-label="Line spacing" id="swLead" title="Message line spacing (Proposed)">
-      <button aria-pressed="false" data-lead="tight">Tight</button>
-      <button aria-pressed="true" data-lead="std">Standard</button>
-      <button aria-pressed="false" data-lead="rel">Relaxed</button>
-    </div>
-    <div class="sw" role="group" aria-label="Room icons in the sidebar">
-      <button aria-pressed="true" data-icons="on">Room icons on</button>
-      <button aria-pressed="false" data-icons="off">Room icons off</button>
-    </div>
-    <div class="sw" role="group" aria-label="Show">
-      <button aria-pressed="true" data-show="both">Both</button>
-      <button aria-pressed="false" data-show="desktop">Desktop</button>
-      <button aria-pressed="false" data-show="mobile">Mobile</button>
-    </div>
-    <a class="v1" href="v1.html">v1 · UI bugs room →</a>
+    <div class="ctl"><span class="ctl-l" id="l-mode">Version</span>
+      <div class="sw" role="group" aria-labelledby="l-mode">
+        <button aria-pressed="false" data-mode="today">As today</button>
+        <button aria-pressed="true" data-mode="proposed">Proposed</button>
+        <button aria-pressed="false" data-mode="bubbles">Bubbles</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-l" id="l-glass">Style</span>
+      <div class="sw" role="group" aria-labelledby="l-glass">
+        <button aria-pressed="true" data-glass="strip">Standard</button>
+        <button aria-pressed="false" data-glass="liquid">Liquid glass</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-l" id="l-theme">Theme</span>
+      <div class="sw" role="group" aria-labelledby="l-theme">
+        <button aria-pressed="true" data-theme="light">Light</button>
+        <button aria-pressed="false" data-theme="dark">Dark</button>
+      </div></div>
+    <div class="ctl" id="ctlSize"><span class="ctl-l" id="l-size">Text size<em> · Proposed only</em></span>
+      <div class="sw" role="group" aria-labelledby="l-size" id="swSize" title="Message text size in px. The phone runs one step up: 15 / 16 / 17">
+        <button aria-pressed="true" data-size="s">14</button>
+        <button aria-pressed="false" data-size="m">15</button>
+        <button aria-pressed="false" data-size="l">16</button>
+      </div></div>
+    <div class="ctl" id="ctlLead"><span class="ctl-l" id="l-lead">Line spacing<em> · Proposed only</em></span>
+      <div class="sw" role="group" aria-labelledby="l-lead" id="swLead">
+        <button aria-pressed="false" data-lead="tight">Tight</button>
+        <button aria-pressed="true" data-lead="std">Standard</button>
+        <button aria-pressed="false" data-lead="rel">Relaxed</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-l" id="l-icons">Room icons</span>
+      <div class="sw" role="group" aria-labelledby="l-icons">
+        <button aria-pressed="true" data-icons="on">On</button>
+        <button aria-pressed="false" data-icons="off">Off</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-l" id="l-show">Show</span>
+      <div class="sw" role="group" aria-labelledby="l-show">
+        <button aria-pressed="true" data-show="both">Both</button>
+        <button aria-pressed="false" data-show="desktop">Desktop</button>
+        <button aria-pressed="false" data-show="mobile">Phone</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-l">Earlier test</span><a class="v1" href="v1.html">v1 · UI bugs room →</a></div>
   </div>
 </header>
 <div class="stats" id="stats"></div>
@@ -354,6 +367,7 @@ function chrome(){
   Object.assign(el('mjump').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   const lab = state.sidebar==='closed'?'Expand sidebar':'Collapse sidebar'; el('sideToggle').setAttribute('aria-label', lab); el('sideToggle').title = lab;
   for (const id of ['swSize','swLead']) el(id).setAttribute('aria-disabled', state.mode==='proposed'?'false':'true');
+  for (const id of ['ctlSize','ctlLead']) el(id).classList.toggle('off', state.mode!=='proposed');
 }
 function stats(){
   const v=variant(), sc=(dev,m)=>(LAYOUT[`${dev}_${m}${m==='proposed'?v:''}`].h/VIEW[dev]).toFixed(1);
