@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Chat · agent-heavy room · s.space</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lato:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="v3/chat.css?v=__V__">
 <style>
-/* Every pixel of UI here is rendered from the Figma frames on
-   [AG2] Product › Chat / Agent-heavy room · stress test v2, built from the s.space library.
-   The page stacks those renders as layers (sidebar, rail, header, timeline, pill, composer) and adds
-   real scrolling, the sidebar slide, glass, and light / dark. Built by tools/build_page.py. */
+/* The chat timeline is live HTML (v3/chat.js + v3/chat.css) built from the s.space library's tokens and
+   the Proposed frames on [AG2] Product › Chat / Agent-heavy room · stress test v2. The sidebar, header
+   and composer are still renders of those Figma frames, layered with real glass. Built by tools/build_page.py. */
 :root,body[data-theme="light"]{
   --canvas:#f4f4f4;--surface:#fff;--line:#dcdad8;--ink:#1b1919;--text-2:#666360;
   --seg:#e9e8e7;--seg-on:#fff;--frame:#1b1919;--frame-edge:#3a3836;
@@ -58,17 +60,9 @@ a{color:inherit}
 .layer{position:absolute;display:block;pointer-events:none;max-width:none}
 .scroll{position:absolute;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;background:var(--surface)}
 .scroll::-webkit-scrollbar{display:none}
-.seg{position:relative;overflow:hidden}
-.seg img{display:block;max-width:none;width:var(--tlw)}
-.unit .open{display:none}
-.unit.is-open .open{display:block}
-.unit.is-open .closed{display:none}
-.xbtn{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px}
-.xbtn:hover{background:var(--hover)}
-.xbtn:focus-visible,.hit:focus-visible,.jump:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.hit:focus-visible,.jp:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .hit{position:absolute;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px;z-index:5}
 .hit:hover{background:var(--hover)}
-.jump{position:absolute;border:0;padding:0;background:transparent;border-radius:16px;cursor:pointer;z-index:5}
 .lg{position:absolute;pointer-events:none;background:var(--glass);
   -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
   box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
@@ -99,7 +93,9 @@ a{color:inherit}
 .panel{position:absolute;left:343px;top:0;width:1097px;height:1024px;overflow:hidden;background:var(--surface);z-index:1;
   transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
 .desk.collapsed .panel{left:64px;width:1376px}
-.panel .scroll{left:24px;top:0;width:var(--tlw);height:872px}
+.panel .scroll{left:24px;right:34px;top:0;height:872px}
+.desk.thopen .panel .scroll{right:474px}
+.desk.thopen .compbox,.desk.thopen .comp.r{right:472px}
 .liquid .panel .scroll{height:1024px}
 .scroll .pad{height:88px}
 .panel .scroll .tail{height:0}
@@ -108,16 +104,6 @@ a{color:inherit}
 .panel .strip{height:84px;--solid:76%}
 .r0{right:0}
 .cap{border-radius:24px;height:48px;top:8px}
-.pillbg{position:absolute;top:76px;left:50%;height:32px;border-radius:16px;transform:translateX(-50%);pointer-events:none;
-  background:var(--surface);box-shadow:inset 0 0 0 1px var(--line),0 4px 16px var(--glass-shadow)}
-.pillbg.needs{background:var(--needs);box-shadow:inset 0 0 0 1px var(--needs-line),0 4px 16px var(--glass-shadow)}
-.liquid .pillbg{top:68px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
-  box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
-.liquid .pillbg.needs{background:var(--needs-glass);box-shadow:inset 0 0 0 1px var(--needs-glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
-.pillimg{top:77px;left:50%;transform:translateX(-50%)}
-.liquid .pillimg{top:69px}
-.panel .jump{top:76px;left:50%;height:32px;transform:translateX(-50%)}
-.liquid .panel .jump{top:68px}
 .compbox{position:absolute;left:24px;right:32px;top:872px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .liquid .compbox{top:894px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
   box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
@@ -128,15 +114,48 @@ a{color:inherit}
 #sideClose{left:297px;top:12px;width:32px;height:32px}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
 #sideToggle{left:12px;top:8px;width:48px;height:48px;border-radius:24px}
-.ctl.off .sw{opacity:.45}
-
+.twbtn{font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--canvas);cursor:pointer;white-space:nowrap}
+.twbtn .ph{font-size:16px}
+.twbtn b{min-width:18px;height:18px;border-radius:9px;background:var(--canvas);color:var(--ink);font-size:11px;line-height:18px;text-align:center;padding:0 5px;font-weight:600}
+.twbtn b[hidden]{display:none}
+/* Tweaks: a side panel on desktop, a bottom sheet on the phone */
+.tweaks{position:fixed;z-index:60;top:12px;right:12px;bottom:12px;width:360px;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
+  border-radius:16px;box-shadow:var(--page-shadow),0 0 0 1px var(--line);transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .26s cubic-bezier(.32,.72,0,1),visibility 0s .26s}
+.tw-open .tweaks{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.32,.72,0,1)}
+.tw-head{display:flex;align-items:center;gap:8px;padding:16px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.tw-head h2{margin:0;font-size:16px;font-weight:600;flex:1}
+.tw-head button{font:inherit;font-size:13px;font-weight:500;border:0;background:none;color:var(--text-2);cursor:pointer;border-radius:8px;padding:6px 10px}
+.tw-head button:hover{background:var(--seg);color:var(--ink)}
+.tw-head .x{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:18px}
+.tw-body{flex:1;overflow-y:auto;padding:4px 20px 24px;overscroll-behavior:contain}
+.tw-note{display:none;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--seg);font-size:13px;line-height:18px;color:var(--text-2)}
+.tweaks.today .tw-note{display:block}
+.tweaks.today .tw-row:not(.always){opacity:.4;pointer-events:none}
+.tw-sec h3{margin:20px 0 8px;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.tw-row{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.tw-l{font-size:13px;font-weight:600;line-height:18px}
+.tw-h{margin:0;font-size:12px;line-height:17px;color:var(--text-2)}
+.tw-row .sw{align-self:flex-start;flex-wrap:wrap}
+.tw-row .sw button{font-size:13px}
+.tw-row .sw.fonts{flex-direction:column;align-self:stretch}
+.tw-row .sw.fonts button{text-align:left;font-size:14px;padding:7px 12px}
+.tw-scrim{display:none}
+@media (max-width:760px){
+  .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72vh;border-radius:20px 20px 0 0;transform:translateY(100%)}
+  .tw-open .tweaks{transform:none}
+  .tweaks:before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
+  .tw-head{padding-top:20px}
+  .tw-open .tw-scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28)}
+  .tw-row .sw button{min-height:36px}
+}
+#measure{position:absolute;left:-20000px;top:0;visibility:hidden;pointer-events:none}
 /* ---------- phone ---------- */
 .phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
 .phone-fit{position:relative;flex:none}
 .phone-fit > .phone{position:absolute;left:11px;top:11px;transform-origin:top left}
 .phone{position:relative;width:402px;height:874px;border-radius:36px;overflow:hidden;background:var(--surface) center/100% 100% no-repeat;
   box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--frame-edge),0 24px 60px rgba(27,25,25,.25)}
-.phone .scroll{left:1px;top:1px;width:400px;height:722px;--tlw:400px}
+.phone .scroll{left:1px;top:1px;width:400px;height:722px}
 .phone .scroll .pad{height:115px}
 .phone .scroll .tail{height:44px}
 .liquid .phone .scroll{height:872px}
@@ -147,11 +166,9 @@ a{color:inherit}
   background:linear-gradient(var(--strip-a),var(--strip-b) 50%,var(--strip-c));
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   -webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
-#mpillg{border-radius:16px;height:32px}
-#mpillg.needs{background:var(--needs-glass);box-shadow:inset 0 0 0 1px var(--needs-glass-edge),inset 0 1px 0 var(--glass-hi),0 4px 16px var(--glass-shadow)}
 
 .notes{max-width:1520px;margin:0 auto;padding:0 32px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px}
-.notes div{display:grid;gap:2px}
+.notes div{display:grid;gap:2px;align-content:start}
 .notes b{font-weight:600;font-size:14px}
 .notes span{color:var(--text-2);font-size:14px}
 .notes h2{grid-column:1/-1;margin:8px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);font-weight:500}
@@ -173,55 +190,40 @@ a{color:inherit}
   .sw button{padding:8px 12px;min-height:36px}
   .stage{padding-top:12px}
 }
-@media (prefers-reduced-motion:reduce){.desk{--dur:0s}.rail,.desk.collapsed .rail{transition:none}}
+@media (prefers-reduced-motion:reduce){.desk{--dur:0s}.rail,.desk.collapsed .rail,.tweaks{transition:none}}
 </style>
 </head>
 <body data-theme="light">
 <header class="top">
   <div>
     <h1>Chat · agent-heavy room</h1>
-    <p>Stress test v2: a release room where agents do most of the talking. Every switch combines with the others. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. Scroll the chats, open the “Show more” and folded agent runs, tap the pill at the top to jump, and open or close the sidebar.</p>
+    <p>Stress test v2: a release room where agents do most of the talking. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. The chat is live: open the “Show more” and folded agent runs, step through what’s for you with the pill, approve an ask, react, and open Tweaks to try type, layout and reply options.</p>
   </div>
   <div class="controls">
     <div class="ctl"><span class="ctl-l" id="l-mode">Version</span>
       <div class="sw" role="group" aria-labelledby="l-mode">
-        <button aria-pressed="false" data-mode="today">As today</button>
-        <button aria-pressed="true" data-mode="proposed">Proposed</button>
-        <button aria-pressed="false" data-mode="bubbles">Bubbles</button>
+        <button data-k="mode" data-v="today">As today</button>
+        <button data-k="mode" data-v="proposed">Proposed</button>
+        <button data-k="mode" data-v="bubbles">Bubbles</button>
       </div></div>
     <div class="ctl"><span class="ctl-l" id="l-glass">Style</span>
       <div class="sw" role="group" aria-labelledby="l-glass">
-        <button aria-pressed="true" data-glass="strip">Standard</button>
-        <button aria-pressed="false" data-glass="liquid">Liquid glass</button>
+        <button data-k="glass" data-v="strip">Standard</button>
+        <button data-k="glass" data-v="liquid">Liquid glass</button>
       </div></div>
     <div class="ctl"><span class="ctl-l" id="l-theme">Theme</span>
       <div class="sw" role="group" aria-labelledby="l-theme">
-        <button aria-pressed="true" data-theme="light">Light</button>
-        <button aria-pressed="false" data-theme="dark">Dark</button>
-      </div></div>
-    <div class="ctl" id="ctlSize"><span class="ctl-l" id="l-size">Text size<em> · Proposed only</em></span>
-      <div class="sw" role="group" aria-labelledby="l-size" id="swSize" title="Message text size in px. The phone runs one step up: 15 / 16 / 17">
-        <button aria-pressed="true" data-size="s">14</button>
-        <button aria-pressed="false" data-size="m">15</button>
-        <button aria-pressed="false" data-size="l">16</button>
-      </div></div>
-    <div class="ctl" id="ctlLead"><span class="ctl-l" id="l-lead">Line spacing<em> · Proposed only</em></span>
-      <div class="sw" role="group" aria-labelledby="l-lead" id="swLead">
-        <button aria-pressed="false" data-lead="tight">Tight</button>
-        <button aria-pressed="true" data-lead="std">Standard</button>
-        <button aria-pressed="false" data-lead="rel">Relaxed</button>
-      </div></div>
-    <div class="ctl"><span class="ctl-l" id="l-icons">Room icons</span>
-      <div class="sw" role="group" aria-labelledby="l-icons">
-        <button aria-pressed="true" data-icons="on">On</button>
-        <button aria-pressed="false" data-icons="off">Off</button>
+        <button data-k="theme" data-v="light">Light</button>
+        <button data-k="theme" data-v="dark">Dark</button>
       </div></div>
     <div class="ctl"><span class="ctl-l" id="l-show">Show</span>
       <div class="sw" role="group" aria-labelledby="l-show">
-        <button aria-pressed="true" data-show="both">Both</button>
-        <button aria-pressed="false" data-show="desktop">Desktop</button>
-        <button aria-pressed="false" data-show="mobile">Phone</button>
+        <button data-k="show" data-v="both">Both</button>
+        <button data-k="show" data-v="desktop">Desktop</button>
+        <button data-k="show" data-v="mobile">Phone</button>
       </div></div>
+    <div class="ctl"><span class="ctl-l" id="l-tw">Type, layout, replies</span>
+      <button class="twbtn" id="twBtn" aria-expanded="false" aria-controls="tweaks"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Tweaks<b id="twCount" hidden></b></button></div>
     <div class="ctl"><span class="ctl-l">Earlier test</span><a class="v1" href="v1.html">v1 · UI bugs room →</a></div>
   </div>
 </header>
@@ -245,7 +247,7 @@ a{color:inherit}
           <button class="hit reg" id="sideOpen" aria-label="Expand sidebar" title="Expand sidebar"></button>
         </div>
         <div class="panel" id="panel"><div class="content">
-          <div class="scroll" id="dscroll"><div class="pad"></div><div class="tl" id="dtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
+          <div class="scroll" id="dscroll" role="log" aria-label="Release train messages"><div class="pad"></div><div class="tl" id="dtl"></div><div class="tail"></div></div>
           <div class="hdr reg"></div>
           <img class="layer reg" data-k="hdr_std_l" style="left:0;top:0" width="680" height="64" alt="">
           <img class="layer reg r0" data-k="hdr_std_r" style="top:0" width="417" height="64" alt="">
@@ -257,14 +259,13 @@ a{color:inherit}
           <img class="layer liq" data-k="hdr_liq_l" style="left:0;top:0" width="525" height="64" alt="">
           <img class="layer liq r0" data-k="hdr_liq_r" style="top:0" width="429" height="64" alt="">
           <button class="hit liq" id="sideToggle" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
-          <div class="pillbg" id="dpillbg"></div>
-          <img class="layer pillimg" id="dpill" alt="">
-          <button class="jump" id="djump" aria-label="Jump to unread"></button>
+          <div class="jp" id="djp" tabindex="0"></div>
           <div class="compbox"></div>
           <img class="layer comp" data-k="comp_l" style="left:24px" width="450" height="114" alt="">
           <img class="layer comp r" data-k="comp_r" width="60" height="114" alt="">
           <img class="layer hint reg" data-k="hint" width="280" height="16" alt="">
         </div></div>
+        <aside class="thpanel" id="dthp" aria-label="Thread"></aside>
       </div>
     </div>
   </section>
@@ -272,7 +273,7 @@ a{color:inherit}
     <p class="label">Phone</p>
     <div class="phones">
       <div class="phone-fit"><div class="phone" id="room">
-        <div class="scroll" id="mscroll"><div class="pad"></div><div class="tl" id="mtl" role="img" aria-label="Release train room conversation"></div><div class="tail"></div></div>
+        <div class="scroll" id="mscroll" role="log" aria-label="Release train messages, phone"><div class="pad"></div><div class="tl" id="mtl"></div><div class="tail"></div></div>
         <div class="solid reg"></div>
         <div class="edge liq"></div>
         <div class="lg liq" style="left:12px;top:66px;width:44px"></div>
@@ -280,9 +281,9 @@ a{color:inherit}
         <div class="lg liq" style="left:224px;top:66px;width:166px"></div>
         <div class="lg liq" style="left:12px;top:790px;width:44px"></div>
         <div class="lg liq" style="left:64px;top:790px;width:326px"></div>
-        <div class="lg liq" id="mpillg"></div>
         <img class="layer" id="movl" style="left:0;top:0" width="402" height="874" alt="">
-        <button class="jump" id="mjump" aria-label="Activity bar: jump to what needs you"></button>
+        <div class="jp" id="mjp" tabindex="0"></div>
+        <aside class="thpanel" id="mthp" aria-label="Thread"></aside>
       </div></div>
     </div>
   </section>
@@ -290,136 +291,13 @@ a{color:inherit}
 
 __NOTES__
 
-<script>
-const LAYOUT = __LAYOUT__;
-// where the pill jumps to: the unread line (as today) or Igor's message (proposed)
-const JUMP_TO = {today:'New line', proposed:'Message group · Igor Komolov · 9:31 AM', bubbles:'Message group · Igor Komolov · 9:31 AM'};
-const VIEW = {desk:854, mob:722};
-const PILL = {today:[200,32], proposed:[330,32]};
-const MPILL = {std:{today:[101,681,199,32],proposed:[36,681,330,32]}, liq:{today:[100,747,200,32],proposed:[35,747,330,32]}};
-const el = id=>document.getElementById(id);
-const state={mode:'proposed',glass:'strip',theme:'light',size:'s',lead:'std',icons:'on',sidebar:'open',show:'both'};
-const q=new URLSearchParams(location.search); for(const k of Object.keys(state)) if(q.get(k)) state[k]=q.get(k);
-if(!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) state.theme='dark';
-if(!q.get('show') && matchMedia('(max-width: 760px)').matches) state.show='mobile';
-let wideTl = state.sidebar==='closed';            // which timeline width is showing on desktop
-const img = k => `v3/img/${state.theme}/${k}.png`;
-// type variants exist for Proposed; 14/22 (phone 15/22) is the base render
-const variant = () => (state.mode==='proposed' && !(state.size==='s' && state.lead==='std')) ? `_${state.size}-${state.lead}` : '';
-const layoutKey = (dev, open) => { const k=`${dev}_${state.mode}${variant()}${open?'_open':''}`; return (dev==='desk' && wideTl && LAYOUT[k+'_wide']) ? k+'_wide' : k; };
-const tlKey = (dev, open) => `${dev}_tl_${state.mode}${variant()}${open?'_open':''}${dev==='desk'&&wideTl?'_wide':''}`;
-const SEGS = {desk:[], mob:[]}, CUR = {desk:null, mob:null};
-
-// build a timeline; keep = {open:[group names], frac, bottom} to carry state across a rebuild
-function build(dev, keep){
-  const C=LAYOUT[layoutKey(dev,false)], O=LAYOUT[layoutKey(dev,true)]; CUR[dev]=C;
-  const host=el(dev==='desk'?'dtl':'mtl'); host.innerHTML=''; const segs=SEGS[dev]=[];
-  const OG = O ? Object.fromEntries(O.groups.map(g=>[g[0],g])) : {};
-  const seg=(open,top,h,H)=>{ const d=document.createElement('div'); d.className='seg'; d.style.height=h+'px'; const i=document.createElement('img');
-    i.dataset.open=open?1:''; i.dataset.dev=dev; i.src=img(tlKey(dev,open)); i.alt=''; i.draggable=false; Object.assign(i.style,{height:H+'px',marginTop:(-top)+'px'}); d.appendChild(i); return d; };
-  const btns=(d,ctrls,top,label,onClick)=>ctrls.forEach(([x,y,w,h])=>{ const b=document.createElement('button'); b.className='xbtn'; b.setAttribute('aria-label',label); Object.assign(b.style,{left:x+'px',top:(y-top)+'px',width:w+'px',height:h+'px'}); b.addEventListener('click',onClick); d.appendChild(b); });
-  let run=0;
-  const flush=end=>{ if(end>run){ const d=seg(false,run,end-run,C.h); host.appendChild(d); segs.push({el:d,start:run,end}); } };
-  const sc=el(dev==='desk'?'dscroll':'mscroll');
-  C.groups.forEach((g,i)=>{
-    const next=C.groups[i+1], gEnd = next? next[1] : C.h;
-    if (!g[2].length || !O || !OG[g[0]]) return;
-    flush(g[1]);
-    const o=OG[g[0]], oEnd = next && OG[next[0]] ? OG[next[0]][1] : O.h;
-    const u=document.createElement('div'); u.className='unit'; u.dataset.g=g[0];
-    const closed=seg(false,g[1],gEnd-g[1],C.h); closed.classList.add('closed');
-    const open=seg(true,o[1],oEnd-o[1],O.h); open.classList.add('open');
-    segs.push({el:closed,start:g[1],end:gEnd});
-    const toggle=()=>{ const opening=!u.classList.contains('is-open'); u.classList.toggle('is-open',opening);
-      if(!opening && u.offsetTop < sc.scrollTop) sc.scrollTop = u.offsetTop - (dev==='desk'?100:130); };
-    btns(closed,g[2],g[1],'Show more',toggle); btns(open,o[2],o[1],'Show less',toggle);
-    if (keep && keep.open.includes(g[0])) u.classList.add('is-open');
-    u.appendChild(closed); u.appendChild(open); host.appendChild(u);
-    run=gEnd;
-  });
-  flush(C.h);
-  const place=()=>{ if(!keep || keep.bottom) sc.scrollTop=sc.scrollHeight; else sc.scrollTop=keep.frac*sc.scrollHeight; };
-  const first=host.querySelector('img'); if(first.complete) place(); else first.addEventListener('load',place,{once:true}); place();
-  if (O) { const p=new Image(); p.src=img(tlKey(dev,true)); }
-}
-const snapshot = dev => { const sc=el(dev==='desk'?'dscroll':'mscroll'), host=el(dev==='desk'?'dtl':'mtl');
-  return {open:[...host.querySelectorAll('.unit.is-open')].map(u=>u.dataset.g), frac:sc.scrollTop/(sc.scrollHeight||1), bottom: sc.scrollTop+sc.clientHeight >= sc.scrollHeight-4}; };
-// same layout (theme change, or a width change where both widths share one layout): swap images in place
-function retarget(){
-  document.querySelectorAll('.tl img').forEach(i=>{ i.src=img(tlKey(i.dataset.dev, !!i.dataset.open)); });
-  el('dscroll').style.setProperty('--tlw', (wideTl?1318:1039)+'px');
-}
-function setWidth(wide){ const before=layoutKey('desk',false); wideTl=wide;
-  if (layoutKey('desk',false)!==before || LAYOUT[before+'_wide']) { const k=snapshot('desk'); el('dscroll').style.setProperty('--tlw',(wideTl?1318:1039)+'px'); build('desk',k); }
-  else retarget(); }
-function yOf(dev, name){ const g=CUR[dev].groups.find(g=>g[0]===name); const y=g?g[1]:0; for (const s of SEGS[dev]) if (y>=s.start && y<s.end) return s.el.offsetTop + (y-s.start); return 0; }
-function chrome(){
-  const ov = state.mode==='today'?'today':'proposed', lq = state.glass==='liquid';
-  document.body.dataset.theme = state.theme;
-  el('stage').classList.toggle('liquid', lq);
-  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', state.icons==='off'?'off':'on')); });
-  const [pw,ph]=PILL[ov]; const pb=el('dpillbg'); pb.style.width=pw+'px'; pb.className='pillbg '+(ov==='proposed'?'needs':'unread');
-  const pi=el('dpill'); pi.src=img('pill_'+ov); pi.width=pw-2; pi.height=ph-2; el('djump').style.width=pw+'px';
-  const ph2=el('room'); ph2.style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
-  el('movl').src = img(lq ? `mob_ovl_liquid_${ov}` : `mob_ovl_${ov}`);
-  const [x,y,w,h] = MPILL[lq?'liq':'std'][ov];
-  Object.assign(el('mpillg').style,{left:x+'px',top:y+'px',width:w+'px'}); el('mpillg').className='lg liq '+(ov==='proposed'?'needs':'unread');
-  Object.assign(el('mjump').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  const lab = state.sidebar==='closed'?'Expand sidebar':'Collapse sidebar'; el('sideToggle').setAttribute('aria-label', lab); el('sideToggle').title = lab;
-  for (const id of ['swSize','swLead']) el(id).setAttribute('aria-disabled', state.mode==='proposed'?'false':'true');
-  for (const id of ['ctlSize','ctlLead']) el(id).classList.toggle('off', state.mode!=='proposed');
-}
-function stats(){
-  const v=variant(), sc=(dev,m)=>(LAYOUT[`${dev}_${m}${m==='proposed'?v:''}`].h/VIEW[dev]).toFixed(1);
-  el('stats').innerHTML = `<span>Screens of scrolling, desktop: <b>${sc('desk','today')}</b> as today · <b>${sc('desk','proposed')}</b> proposed · <b>${sc('desk','bubbles')}</b> with bubbles</span><span>Phone: <b>${sc('mob','today')}</b> as today · <b>${sc('mob','proposed')}</b> proposed · <b>${sc('mob','bubbles')}</b> with bubbles</span>`;
-}
-function setMode(){ el('dscroll').style.setProperty('--tlw',(wideTl?1318:1039)+'px'); build('desk'); build('mob'); chrome(); stats(); }
-function setType(){ if (state.mode!=='proposed') { chrome(); return; } const kd=snapshot('desk'), km=snapshot('mob'); build('desk',kd); build('mob',km); chrome(); stats(); }
-// sidebar: slide out / in. The chat keeps its narrow render while it grows, then swaps to the wide one
-// (and swaps to narrow first when it shrinks), so text never gets clipped mid-animation.
-function setSidebar(open){
-  state.sidebar = open?'open':'closed'; const desk=el('desk');
-  if (open) setWidth(false);
-  desk.classList.toggle('collapsed', !open); chrome(); sync();
-  if (!open) { const t = parseFloat(getComputedStyle(desk).getPropertyValue('--dur'))*1000 || 0;
-    setTimeout(()=>{ if(state.sidebar==='closed' && !wideTl) setWidth(true); }, t+20); }
-}
-el('sideClose').addEventListener('click',()=>setSidebar(false));
-el('sideOpen').addEventListener('click',()=>setSidebar(true));
-el('sideToggle').addEventListener('click',()=>setSidebar(state.sidebar==='closed'));
-el('djump').onclick=()=>{ const s=el('dscroll'); s.scrollTo({top: yOf('desk', JUMP_TO[state.mode]) - 96, behavior:'smooth'}); };
-el('mjump').onclick=()=>{ const s=el('mscroll'); s.scrollTo({top: yOf('mob', JUMP_TO[state.mode]) - 128, behavior:'smooth'}); };
-
-function sync(){ const u=new URL(location); for(const [k,v] of Object.entries(state)) u.searchParams.set(k,v); history.replaceState(null,'',u);
-  document.querySelectorAll('.sw button').forEach(b=>{ for(const k of ['mode','glass','theme','size','lead','icons','show']) if(b.dataset[k]) b.setAttribute('aria-pressed', b.dataset[k]===state[k]); }); }
-function sw(attr, apply){ document.querySelectorAll(`.sw button[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{ state[attr]=b.dataset[attr]; apply(); sync(); })); }
-sw('mode', setMode);
-sw('glass', chrome);
-sw('theme', ()=>{ retarget(); chrome(); });
-sw('size', setType);
-sw('lead', setType);
-sw('icons', chrome);
-sw('show', ()=>{ el('stage').dataset.show=state.show; });
-document.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,textarea')) return; const k=e.key.toLowerCase();
-  if(k==='i'){ state.icons=state.icons==='on'?'off':'on'; chrome(); sync(); }
-  if(k==='d'){ state.theme=state.theme==='dark'?'light':'dark'; retarget(); chrome(); sync(); }
-  if(k==='['||k==='s'){ setSidebar(state.sidebar==='closed'); } });
-
-el('desk').classList.toggle('collapsed', state.sidebar==='closed');
-el('stage').dataset.show=state.show;
-setMode(); sync();
-addEventListener('load',()=>setTimeout(()=>{ const keep=wideTl; for (const w of [false,true]) { wideTl=w; const p=new Image(); p.src=img(tlKey('desk',false)); } wideTl=keep; },400));
-(function(){
-  const fit=el('deskFit'), desk=el('desk');
-  const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };
-  addEventListener('resize',run); run();
-})();
-(function(){
-  const fits=[...document.querySelectorAll('.phone-fit')];
-  const run=()=>{ const avail=fits[0].closest('.phones').clientWidth; const s=Math.min(1,(avail-22)/402);
-    fits.forEach(f=>{ f.style.width=(402*s+22)+'px'; f.style.height=(874*s+22)+'px'; f.firstElementChild.style.transform=`scale(${s})`; }); };
-  addEventListener('resize',run); run();
-})();
-</script>
+<aside class="tweaks" id="tweaks" aria-label="Tweaks">
+  <div class="tw-head"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div></div>
+</aside>
+<div class="tw-scrim" id="twScrim"></div>
+<div id="measure" aria-hidden="true"></div>
+<script>window.ROOM = __ROOM__;</script>
+<script src="v3/chat.js?v=__V__"></script>
 </body>
 </html>

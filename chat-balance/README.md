@@ -6,46 +6,61 @@ Live: https://matty-morgs.github.io/octo-space/chat-balance/ (v2) · v1: https:/
 
 The main page is the Release train room: 26 messages, 24 from agents, with As today / Proposed / Proposed + bubbles. Source: [AG2] Product page "↳ Chat / Agent-heavy room · stress test v2" (`2463:2`). The room script lives in `v2/room.json` and in a hidden text node on that page (`2464:37`).
 
-`index.html` is generated: edit `tools/page.template.html` (markup, CSS, script) and `tools/notes.html` (the notes under the prototypes), then run `python3 tools/build_page.py`, which inlines `v3/layout.json`.
+`index.html` is generated: edit `tools/page.template.html` (page shell, chrome layers, Tweaks panel), `v3/chat.js` + `v3/chat.css` (the live timeline) and `tools/notes.html`, then run `python3 tools/build_page.py`, which inlines `v2/room.json` and cache-busts the JS/CSS.
+
+### The timeline is live HTML
+
+Since the Christine / Carm round the chat timeline is real HTML rendered from `v2/room.json` by `v3/chat.js`, styled with the library's tokens (light and dark values at the top of `v3/chat.css`) and the component specs of the Proposed frames: room intro, joins line, day divider, New line, Catch up, message rows, Asks, quote cards, Show more, reactions, for-you tint, agent-run card, bubbles. Long posts are clamped by measuring the rendered lines (12 desktop / 8 phone in Proposed; 5 on the phone as today), and re-measured when the width or font changes. The jump pill / Activity bar is HTML too. Avatars are matted PNGs in `v3/av/`; icons are Phosphor (CDN); fonts are Google Fonts.
+
+When the library changes a component the timeline uses, update `v3/chat.css` (and the Figma frames).
 
 ### Switches
 
-Version, Standard / Liquid glass, Light / Dark, room icons on / off, sidebar open / closed (button, or S / [), Both / Desktop / Mobile. They all combine and the URL keeps them (`mode`, `glass`, `theme`, `icons`, `sidebar`, `show`). D flips the theme, I the room icons.
+Main bar: Version, Standard / Liquid glass, Light / Dark, Both / Desktop / Phone, and Tweaks (T). Sidebar open / closed: button, or S / [. D flips the theme, I the room icons.
 
-- **Standard** (frames at y 5200, dark at y 7600): flat and docked. The chat is edge to edge on Surface/Container, the sidebar sits on Background/Container. No divider, no card outline, no header hairline.
-- **Liquid glass** (frames at y 6400, dark at y 8800): chat full-bleed with no card or border, sidebar / rail floating over it as glass (light glass has a fine dark hairline), header as glass pills (round sidebar button far left, room, actions, panels), floating composer, glass jump pill that keeps its tint.
-- **Dark**: the frames use the library's Color collection in Dark mode (explicit variable mode on the frame). Mention tint is Accent/Container in both themes.
-- **Sidebar**: closing slides the sidebar off to the left (0.24s) while the chat's left edge follows; the rail fades in. The chat keeps its narrow render while growing and swaps to the wide one at the end (and to narrow first when it shrinks).
+Tweaks (side panel on desktop, bottom sheet on the phone), all in the URL when not default:
 
-- **Text size / line spacing** (Proposed only): `size` s/m/l = desktop 14/15/16 (phone 15/16/17), `lead` tight/std/rel = −2 / 0 / +2px from standard (desktop 14/22, 15/23, 16/24). Only layers named “Message” change. Renders: `desk_tl_proposed_<size>-<lead>(_open)(_wide)`, `mob_tl_proposed_<size>-<lead>(_open)`; 14 · standard is the base render. Wide layouts can differ from narrow at larger sizes, so they have their own `_wide` keys in `v3/layout.json`, and the page rebuilds (keeping open messages) when the width changes.
+| Key | Values (default first) |
+|---|---|
+| `width` | `720` · `full` (line-length cap on message text) |
+| `icons` | `on` · `off` (sidebar room marks) |
+| `group` | `off` · `on` (same sender within 15 min) |
+| `font` | `inter` · `lato` · `atkinson` · `plex` · `figtree` (timeline only) |
+| `size` | `s` · `m` · `l` = 14 / 15 / 16 (phone +1) |
+| `lead` | `std` · `tight` · `rel` = ±2px (14/22, 15/23, 16/24) |
+| `pgap` | `std` · `slack` |
+| `hover` | `all` · `people` · `off` (desktop) |
+| `avsq` | `circle` · `square` (agent avatars) |
+| `names` | `grey` · `ink` (agent names) |
+| `people` | `off` · `card` |
+| `quotes` | `outline` · `tint` |
+| `qabove` | `show` · `hide` (quote when the parent is right above) |
+| `acks` | `msg` · `chip` (m17, m20, m26) |
+| `order` | `written` · `needs` (asks-you posts lead with what you need to do) |
+| `replies` | `below` · `card` · `panel` (how a folded agent run opens) |
 
-### Renders (`v3/img/light|dark/`, all 2×)
+As today ignores the type and message tweaks: it shows the room as it ships.
 
-Desktop is built from layers, so the sidebar can slide and the chat can change width:
+- **Standard**: flat and docked. The chat is edge to edge on Surface/Container, the sidebar sits on Background/Container.
+- **Liquid glass**: chat full-bleed, sidebar / rail floating as glass, header as glass pills, floating composer, glass pill and thread panel.
+- **Sidebar**: closing slides the sidebar off to the left (0.24s) while the chat reflows.
+
+### Chrome renders (`v3/img/light|dark/`, all 2×)
 
 | File | What | Placed at |
 |---|---|---|
-| `nav_std_on|off` | sidebar contents (flat) | 0,0 · 343×1024 |
+| `nav_std_on|off` | sidebar contents (flat), 14px row text | 0,0 · 343×1024 |
 | `nav_liq_on|off` | sidebar contents without the sidebar button (liquid) | 8,8 · 327×1008, on CSS glass |
 | `rail_std`, `rail_liq` | nav rail with / without the expand button | 0,0 · 64×1008 / 6,8 · 52×1008 |
-| `hdr_std_l|r` | room header, left part and right part (right-anchored) | panel 0,0 |
+| `hdr_std_l|r` | room header, left and right parts | panel 0,0 |
 | `hdr_liq_l|r` | glass header pill contents; CSS draws the capsules | panel 0,0 |
-| `pill_today|proposed` | jump pill contents; CSS draws the fill / glass and tint | centred, top 76 (liquid 66) |
-| `comp_l`, `comp_r`, `hint` | composer contents (left, send) and the hint line; CSS draws the box | panel 24,872 (liquid 878) |
-| `desk_tl_<mode>(_open)(_wide)` | timelines, 1039 or 1318 wide | panel 24,0 |
-| `mob_base`, `mob_ovl_*`, `mob_ovl_liquid_*` | phone chrome (opaque base, matted overlays) | 0,0 |
-| `mob_tl_<mode>(_open)` | phone timelines | 1,1 |
+| `comp_l`, `comp_r`, `hint` | composer contents and hint line; CSS draws the box | panel 24,872 (liquid 894) |
+| `mob_base` | phone base (composer, home indicator), Standard | 0,0 |
+| `mob_ovl_std`, `mob_ovl_liquid` | phone status bar + header, matted, no pill | 0,0 |
 
-`v3/layout.json` holds each timeline's group tops and its Show more / agent-run controls (same for both widths and both themes).
+### Re-exporting chrome
 
-### Re-exporting
-
-- Layers that sit on glass or on CSS backgrounds are matted: lay the clones out on one board, render it on white and on black (`get_screenshot` of the board after `rescale(2)`), crop and run the matte (`tools/matte.py`). For dark, put the clones in a frame with the Color collection set to Dark.
-- Timelines: clone Messages / Timeline, top padding 0, hug height, fill bound to Surface/Container, explicit Color mode (and Platform = Mobile for phone clones, or the text wraps at desktop sizes), then `rescale(2)`. Read sizes and positions in a later call: values read in the same script as `rescale` are stale.
-- Wide desktop timelines: pin every Message/Quote card to its narrow width so the layout matches the narrow render.
-- Phone layout data: read group tops and controls from the 2× clones and halve them (the 2× render wraps a little differently from the 1× frame).
-- Type variants: clone first, then retype in a separate call (some instance layers are not reachable in the same call as the clone): unbind fontSize on each “Message” text, set size and line height per range, then `rescale(2)`. Timeline renders are palette-compressed with `imagequant` (256 colours) to keep the repo small.
-- Delete the scratch copies from the Figma page afterwards.
+Lay the clones out on one board, render it on white and on black (`get_screenshot` after `rescale(2)`), crop and matte: alpha = 1 − (W − B)/255, colour = B / alpha. For dark, set the Color collection to Dark on the board. Phone clones need the Platform collection on Mobile. Delete the board afterwards.
 
 The first stress test (UI bugs room) is kept as `v1.html`.
 

@@ -1,0 +1,376 @@
+// Live chat timeline for the stress test. Renders room.json as real HTML with the s.space library's
+// tokens and specs (see chat.css), so every tweak reflows instead of swapping a picture.
+(()=>{
+'use strict';
+const R = window.ROOM;
+const $ = id => document.getElementById(id);
+const byId = Object.fromEntries(R.messages.map(m=>[m.id,m]));
+const PHOTO = {'Igor Komolov':'Igor','Yixuan Zhai':'Yixuan','qingyun':'qingyun','Vidhu Tanwar':'Vidhu','Adina Egami':'Adina'};
+const ART = {}; for (const m of R.messages) if (m.art) ART[m.who]=m.art;
+const ACKS = ['m17','m20','m26'];                       // one-line acknowledgements
+const FONTS = {inter:'Inter',lato:'Lato',atkinson:'Atkinson Hyperlegible Next',plex:'IBM Plex Sans',figtree:'Figtree'};
+const SIZE = {s:14,m:15,l:16}, LH = {s:22,m:23,l:24}, LEAD = {tight:-2,std:0,rel:2};
+const VIEW = {desk:854, mob:722};
+const DEFAULTS = {font:'inter',size:'s',lead:'std',pgap:'std',width:'720',icons:'on',group:'off',hover:'all',
+  avsq:'circle',names:'grey',people:'off',quotes:'outline',qabove:'show',acks:'msg',order:'written',replies:'below'};
+const BASE = {mode:'proposed',glass:'strip',theme:'light',sidebar:'open',show:'both'};
+const S = Object.assign({}, BASE, DEFAULTS);
+const q = new URLSearchParams(location.search); for (const k of Object.keys(S)) if (q.get(k)) S[k]=q.get(k);
+if (!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) S.theme='dark';
+if (!q.get('show') && matchMedia('(max-width: 760px)').matches) S.show='mobile';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const done = {};                 // ask message id -> 'Approved' | 'Replied'
+let catchHidden = false;
+const blankUI = () => ({more:new Set(), runs:new Set(), joins:false, step:-1, panel:null});
+const UI = {desk:blankUI(), mob:blankUI()};
+const SC = dev => $(dev==='desk'?'dscroll':'mscroll'), HOST = dev => $(dev==='desk'?'dtl':'mtl');
+
+// ---------- helpers
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic = n => `<i class="ph ph-${n}" aria-hidden="true"></i>`;
+const MENT = /@(Igor Komolov|Yixuan Zhai|Susan’s Dev3|Matt Morgan|Susan’s QA)/g;
+const inl = s => esc(s).replace(MENT, '<span class="at">$&</span>');
+const line = l => l.startsWith('# ') ? `<p class="h">${inl(l.slice(2))}</p>` : l.startsWith('- ') ? `<p class="li">${inl(l.slice(2))}</p>` : `<p>${inl(l)}</p>`;
+const plain = m => m.body.map(l=>l.replace(/^# |^- /,'')).join(' · ');
+const mins = t => { const [h,mm]=t.split(/[: ]/); return (+h%12)*60 + +mm + (/PM/.test(t)?720:0); };
+const short = t => t.replace(/ [AP]M$/,'');
+function av(who, size, dot){
+  const st = size ? ` style="--s:${size}px"` : '';
+  if (ART[who]) return `<span class="av ag"${st}><img src="v3/av/art_${ART[who]}.png" alt="">${dot?'<span class="own"></span>':''}</span>`;
+  const p = PHOTO[who];
+  return `<span class="av"${st}>${p?`<img src="v3/av/${p}.png" alt="">`:`<i>${esc(who[0].toUpperCase())}</i>`}</span>`;
+}
+const youAsked = m => !!(m.asks && m.asks.who.includes('You'));
+const forYou = m => (youAsked(m) && !done[m.id]) || (m.mentionsMe && !m.asks);
+// "what you need to do first": title, then the section that waits on people, then the closing call to action
+function needsFirst(body){
+  const rest=[...body], out=[];
+  if (rest[0].startsWith('# ')) out.push(rest.shift());
+  const w = rest.findIndex(l=>/^# Waiting on/.test(l));
+  if (w>=0){ let j=w+1; while (j<rest.length && rest[j].startsWith('- ')) j++; out.push(...rest.splice(w, j-w)); }
+  const last = rest.length-1; if (last>=0 && !/^(# |- )/.test(rest[last])) out.push(...rest.splice(last,1));
+  return out.concat(rest);
+}
+function offY(el, sc){ let y=0, e=el; while (e && e!==sc){ y+=e.offsetTop; e=e.offsetParent; } return y; }
+
+// ---------- pieces
+function quoteHTML(m, c){
+  const p = byId[m.replyTo]; const snip = (c.mode==='today' && p.today_lead ? p.today_lead+' ' : '') + plain(p);
+  return `<div class="quote" data-act="quote" data-to="${p.id}" role="button" tabindex="0" title="Go to the original message"><div class="qh">${ic('arrow-bend-up-left')}${av(p.who,20)}<b>${esc(p.who)}</b><span class="time">${p.time}</span></div><div class="snip">${inl(snip)}</div></div>`;
+}
+function asksHTML(m){
+  const a=m.asks, you=youAsked(m), d=done[m.id], names=a.who.filter(w=>w!=='You').join(', '), appr=/^Approve/.test(a.what);
+  let acts='';
+  if (you) acts = d
+    ? `<div class="acts"><span class="ok">${ic('check-circle')}${d} · just now</span><button class="linkbtn" data-act="ask" data-mid="${m.id}" data-v="undo">Undo</button></div>`
+    : `<div class="acts">${appr?`<button class="btn pri" data-act="ask" data-mid="${m.id}" data-v="Approved">${ic('check')}Approve</button>`:''}<button class="btn${appr?'':' pri'}" data-act="ask" data-mid="${m.id}" data-v="Replied">${ic('arrow-bend-up-left')}Reply</button></div>`;
+  return `<div class="asks${d?' done':''}"><div class="for"><span class="lbl">Asks</span>${you?'<span class="chip-you">You</span>':''}<span>${esc(names)}</span></div><div class="req">${esc(a.what)}</div>${acts}</div>`;
+}
+const reactsHTML = m => !(m.reactions&&m.reactions.length) ? '' : `<div class="reacts">${m.reactions.map(([e,w],i)=>
+  `<button class="react${w.includes('You')?' mine':''}" data-act="react" data-mid="${m.id}" data-i="${i}" data-tip="${esc(w.join(', '))}" aria-label="${e} ${w.length}: ${esc(w.join(', '))}"><span class="e">${e}</span><span class="n">${w.length}</span></button>`).join('')}</div>`;
+const threadChip = m => { const [n,...r]=m.thread.split(' · '); return `<span class="tchip">${ic('chat-circle')}<b>${esc(n)}</b><span>${esc(r.join(' · '))}</span></span>`; };
+const ackHTML = a => `<span class="ack" title="${esc(a.who+': '+a.body.join(' '))}">${av(a.who,18)}<b>${esc(a.who)}</b><span>${esc(a.body.join(' '))}</span><span class="time">${short(a.time)}</span></span>`;
+const toolsHTML = id => `<div class="tools" role="toolbar" aria-label="Message actions"><button data-act="tool" title="Add reaction" aria-label="Add reaction">${ic('smiley')}</button><button data-act="tool" title="Reply" aria-label="Reply">${ic('arrow-bend-up-left')}</button><button data-act="copy" data-mid="${id}" title="Copy text" aria-label="Copy text">${ic('copy')}</button><button data-act="tool" title="More" aria-label="More">${ic('dots-three-vertical')}</button></div>`;
+
+function msgHTML(m, c){
+  const P = c.mode!=='today', ag = m.kind!=='human', fy = P && forYou(m);
+  const showQ = !!m.replyTo && !(P && (c.thread || S.qabove==='hide') && c.prev && c.prev.id===m.replyTo);
+  const cont = P && S.group==='on' && !showQ && !m.asks && c.prev && c.prev.who===m.who && mins(m.time)-mins(c.prev.time)<=15;
+  let lines = m.body;
+  if (!P && m.today_lead) lines = [m.today_lead, ...lines];
+  if (P && S.order==='needs' && youAsked(m)) lines = needsFirst(lines);
+  const clamp = ag ? (P ? (c.dev==='desk'?12:8) : (c.dev==='mob'?5:0)) : 0;
+  const body = `<div class="body"${clamp?` data-clamp="${clamp}" data-cid="${m.id}"`:''}>${lines.map(line).join('')}</div>`;
+  const tools = c.dev==='desk' ? toolsHTML(m.id) : '';
+  const row = cont
+    ? `<div class="row cont">${tools}<span class="gut"><span class="ctime">${short(m.time)}</span></span><div class="mc">${body}</div></div>`
+    : `<div class="row">${tools}${av(m.who,0,true)}<div class="mc"><div class="mh"><span class="name">${esc(m.who)}</span>${ag?'<span class="tag">Agent</span>':''}<span class="time">${m.time}</span></div>${P&&m.asks?asksHTML(m):''}${showQ?quoteHTML(m,c):''}${body}</div></div>`;
+  const att = (clamp?`<button class="more${P?'':' today'}" data-act="more" data-mid="${m.id}" hidden></button>`:'') + reactsHTML(m)
+    + (m.thread && !P ? threadChip(m) : '') + (c.chips||[]).map(ackHTML).join('') + (c.runAtt||'');
+  return `<div class="grp ${ag?'agent':'human'}${fy?' foryou':''}${cont?' contg':''}" data-id="${m.id}">${row}${att?`<div class="att">${att}</div>`:''}</div>`;
+}
+// messages of a folded run, acknowledgements folded into chips when that tweak is on
+function runList(fd){
+  const ids = fd.keepFirst ? fd.ids.slice(1) : fd.ids, list=[];
+  for (const id of ids){ const m=byId[id];
+    if (S.acks==='chip' && ACKS.includes(id)){ const h=list.find(x=>x.m.id===m.replyTo); if (h){ h.chips.push(m); continue; } }
+    list.push({m, chips:[]}); }
+  return list;
+}
+function threadMsgs(fd, c, thread){
+  let prev = fd.keepFirst ? byId[fd.ids[0]] : byId[byId[fd.ids[0]].replyTo] || null;
+  return runList(fd).map(({m,chips})=>{ const h=msgHTML(m,{...c,prev,thread,chips}); prev=m; return h; }).join('');
+}
+function runHTML(fd, fi, c){
+  const ids = fd.keepFirst ? fd.ids.slice(1) : fd.ids, n=ids.length, noun = fd.keepFirst?'replies':'messages';
+  const panel = S.replies==='panel', open = panel ? c.ui.panel===fi : c.ui.runs.has(fi), inCard = open && S.replies==='card';
+  const faces = `<span class="faces">${[...new Set(ids.map(id=>byId[id].who))].slice(0,4).map(w=>av(w)).join('')}</span>`;
+  const tog = panel
+    ? `<button class="tog" data-act="run" data-run="${fi}" aria-expanded="${open}">${ic(open?'sidebar-simple':'caret-right')}${open?'Open in the thread panel':`Show ${n} ${noun}`}</button>`
+    : `<button class="tog" data-act="run" data-run="${fi}" aria-expanded="${open}">${ic(open?'caret-up':'caret-down')}${open?'Hide':'Show'} ${n} ${noun}</button>`;
+  const hideTop = inCard ? `<button class="hidetop" data-act="run" data-run="${fi}">Hide</button>` : '';
+  const head = c.dev==='mob'
+    ? `<div class="who">${faces}<span>${esc(fd.meta)}</span>${hideTop}</div><div class="whot">${esc(fd.who)}</div><div class="ended"><em>Ended</em>${esc(fd.ended)}</div>`
+    : `<div class="who">${faces}<b>${esc(fd.who)}</b><span>${esc(fd.meta)}</span>${hideTop}</div><div class="ended"><em>Ended:</em>${esc(fd.ended)}</div>`;
+  return `<div class="run${inCard?' open-in':''}${open&&panel?' active':''}" data-run="${fi}">${head}${inCard?`<div class="thread">${threadMsgs(fd,c,true)}</div>`:''}${tog}</div>`;
+}
+function introHTML(c){
+  const inv = (c.mode==='today' || c.dev==='mob') ? `<div class="inv"><button class="invite">${ic('user-plus')}Invite people</button></div>` : '';
+  return `<div class="intro" data-id="intro"><div class="mark"><img src="v3/av/room.png" alt=""></div><h2>${esc(R.room)}</h2><div class="meta">${esc(R.created)}. This is the start of this room.</div>${inv}</div>`;
+}
+const eventsHTML = () => `<div class="events" data-id="events">${R.events.map(([w,what,t])=>`<div class="event">${ic('user-plus')}<span>${esc(w)} ${esc(what)}</span><span class="when">16 Oct, ${t}</span></div>`).join('')}</div>`;
+function joinsHTML(c){
+  const open=c.ui.joins, faces=`<span class="faces">${['qingyun','Vidhu Tanwar','Mark','Vidhu’s release manager'].map(w=>av(w)).join('')}</span>`;
+  return `<div class="joins" data-id="joins"><button class="jbtn" data-act="joins" aria-expanded="${open}" title="${open?'Hide':'See'} each join and invite">${faces}<span class="txt">${esc(R.eventsSummary)}</span><span class="when">16 Oct, 05:34–06:02</span>${ic(open?'caret-up':'caret-down')}</button>${c.dev==='desk'?`<button class="invite">${ic('user-plus')}Invite people</button>`:''}</div>${open?eventsHTML():''}`;
+}
+const catchHTML = () => `<div class="catch"><div class="hd">${ic('sparkle')}<b>Catch up</b><span>26 new since 9:00 AM</span></div><div class="sum"><p>${esc(R.catchup.lines.join(' '))}</p></div><div class="ft"><button data-act="first">Jump to first unread</button><span>·</span><button data-act="hidecatch">Hide</button></div></div>`;
+
+function tlHTML(c){
+  const P = c.mode!=='today', out=[introHTML(c), P?joinsHTML(c):eventsHTML(), '<div class="day">Today</div>',
+    `<div class="newl" data-id="new"><div class="line">New</div>${P&&!catchHidden?catchHTML():''}</div>`];
+  const foldOf={}, keepFold={};
+  if (P) R.folds.forEach((fd,i)=>{ if (fd.keepFirst) keepFold[fd.ids[0]]={fd,i};
+    fd.ids.forEach((id,j)=>{ if (fd.keepFirst && j===0) return; foldOf[id]={fd,i,first: fd.keepFirst? j===1 : j===0}; }); });
+  const list=[];
+  for (const m of R.messages){
+    const fo=foldOf[m.id]; if (fo){ if (fo.first && !fo.fd.keepFirst) list.push({run:fo}); continue; }
+    if (P && S.acks==='chip' && ACKS.includes(m.id)){ const h=list.find(x=>x.m && x.m.id===m.replyTo); if (h){ h.chips.push(m); continue; } }
+    list.push({m, chips:[]});
+  }
+  let prev=null;
+  const below = (fd,i) => { if (S.replies==='below' && c.ui.runs.has(i)){ out.push(threadMsgs(fd,c,false)); prev=byId[fd.ids[fd.ids.length-1]]; return true; } return false; };
+  for (const it of list){
+    if (it.run){ out.push(`<div class="grp runwrap" data-id="run${it.run.i}"><div class="att">${runHTML(it.run.fd,it.run.i,c)}</div></div>`);
+      if (!below(it.run.fd,it.run.i)) prev=null; continue; }
+    const kf = keepFold[it.m.id];
+    out.push(msgHTML(it.m, {...c, prev, chips:it.chips, runAtt: kf ? runHTML(kf.fd,kf.i,c) : ''})); prev=it.m;
+    if (kf) below(kf.fd,kf.i);
+  }
+  return out.join('');
+}
+function tlClass(dev, mode){
+  const P = mode!=='today';
+  return ['tl', dev==='mob'?'mob':'dk', P&&'prop', mode==='bubbles'&&'bub', P&&S.avsq==='square'&&'sq', P&&S.names==='ink'&&'inkn',
+    P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', P&&S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
+}
+function tlStyle(dev, mode){
+  if (mode==='today') return `--fs:${dev==='mob'?15:14}px;--lh:22px;--cap:9999px`;
+  return `--font:"${FONTS[S.font]||'Inter'}";--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px;--cap:${S.width==='720'?'720px':'9999px'}`;
+}
+
+// ---------- clamping, measured from the real layout
+function clampOne(b, ui){
+  if (!b || !b.offsetParent) return;
+  const g=b.closest('.grp'), btn=g.querySelector(':scope > .att > .more'), n=+b.dataset.clamp; if (!btn) return;
+  b.style.maxHeight=''; b.classList.remove('cut');
+  const lh=parseFloat(getComputedStyle(b).lineHeight), kids=[...b.children], top0=kids[0].offsetTop;
+  let total=0; const info=kids.map(k=>{ const L=Math.max(1,Math.round(k.offsetHeight/lh)); const r={k,t:k.offsetTop-top0,L,before:total}; total+=L; return r; });
+  if (total <= n+2){ btn.hidden=true; return; }
+  const P=b.closest('.tl').classList.contains('prop'); btn.hidden=false;
+  if (ui.more.has(b.dataset.cid)){ btn.innerHTML = P ? `${ic('caret-up')}<b>Show less</b>` : 'Show less'; btn.setAttribute('aria-expanded','true'); return; }
+  let cut=0; for (const r of info) if (r.before+r.L >= n){ cut = r.t + (n-r.before)*lh; break; }
+  b.style.maxHeight=cut+'px'; b.classList.add('cut'); btn.setAttribute('aria-expanded','false');
+  const hid=info.filter(r=>r.t >= cut-1), heads=hid.filter(r=>r.k.classList.contains('h')).map(r=>r.k.textContent), items=hid.filter(r=>r.k.classList.contains('li')).length;
+  const inside = heads.length ? heads.slice(0,4).join(', ') : items ? `${items} more items` : '';
+  btn.innerHTML = P ? `${ic('caret-down')}<b>Show ${total-n} more lines</b>${inside?`<span>·</span><span>${esc(inside)}</span>`:''}` : 'Show more';
+}
+const clampAll = (root, ui) => root.querySelectorAll('.body[data-clamp]').forEach(b=>clampOne(b,ui));
+
+// ---------- render with the reading position kept
+function anchorOf(dev, el){
+  const sc=SC(dev), host=HOST(dev); if (!host.firstElementChild || !sc.clientHeight) return null;
+  if (el){ const g=el.closest('#'+host.id+' > .grp, #'+host.id+' > [data-id]'); if (g){ const y=offY(g,sc)-sc.scrollTop; return {id:g.dataset.id, d: Math.max(y, dev==='desk'?124:132)}; } }
+  if (sc.scrollTop+sc.clientHeight >= sc.scrollHeight-4) return {bottom:true};
+  for (const g of host.children){ if (!g.dataset.id) continue; const y=offY(g,sc); if (y+g.offsetHeight > sc.scrollTop+40) return {id:g.dataset.id, d:y-sc.scrollTop}; }
+  return {bottom:true};
+}
+function restore(dev, a){
+  const sc=SC(dev); if (!a || a.bottom){ sc.scrollTop=sc.scrollHeight; return; }
+  const g=HOST(dev).querySelector(`:scope > [data-id="${a.id}"]`); if (g) sc.scrollTop=offY(g,sc)-a.d; else sc.scrollTop=sc.scrollHeight;
+}
+function render(dev, keep=true, el){
+  const host=HOST(dev), a = keep ? anchorOf(dev, el) : null, c={dev, mode:S.mode, ui:UI[dev]};
+  host.className = tlClass(dev, S.mode); host.style.cssText = tlStyle(dev, S.mode);
+  host.innerHTML = tlHTML(c); clampAll(host, UI[dev]); restore(dev, a); pill(dev); panel(dev);
+}
+function renderAll(keep=true){ render('desk',keep); render('mob',keep); stats(); }
+
+// ---------- jump pill / Activity bar, with a stepper through what's for you
+function forYouList(){ return ['m1','m12','m23'].map(id=>byId[id]).filter(forYou).map(m=>({id:m.id, why: m.asks?'Asks you':`${m.who.split(' ')[0]} mentioned you`, time:m.time})); }
+function jumpTo(dev, id){
+  const sc=SC(dev), g=HOST(dev).querySelector(`[data-id="${id}"]`); if (!g) return false;
+  sc.scrollTo({top: offY(g,sc)-(dev==='desk'?124:132), behavior: reduce?'auto':'smooth'});
+  g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return true;
+}
+function pill(dev){
+  const el=$(dev==='desk'?'djp':'mjp'), ui=UI[dev];
+  if (S.mode==='today'){ el.className='jp'; el.innerHTML='<b>26 new messages</b><span class="rest">· Jump</span>'; el.setAttribute('role','button'); el.onclick=()=>jumpTo(dev,'new'); return; }
+  const L=forYouList(), asks=L.filter(x=>x.why==='Asks you').length;
+  if (ui.step>=0 && L.length){
+    ui.step=Math.min(ui.step, L.length-1); const it=L[ui.step];
+    el.className='jp step'+(asks?' needs':''); el.removeAttribute('role');
+    el.innerHTML=`<button data-s="-1" aria-label="Previous">${ic('caret-up')}</button><span class="lab"><b>${ui.step+1} of ${L.length}</b><span class="rest">${esc(it.why)} · ${short(it.time)}</span></span><button data-s="1" aria-label="Next">${ic('caret-down')}</button><button data-s="x" aria-label="Close">${ic('x')}</button>`;
+    el.onclick=e=>{ const b=e.target.closest('button'); if (!b) return; if (b.dataset.s==='x'){ ui.step=-1; pill(dev); return; }
+      ui.step=(ui.step + +b.dataset.s + L.length) % L.length; pill(dev); jumpTo(dev, L[ui.step].id); };
+    return;
+  }
+  ui.step=-1;
+  const ment=L.find(x=>x.why!=='Asks you'), parts=[];
+  if (ment) parts.push(ment.why); if (asks) parts.push(`${asks} ask${asks>1?'s':''} for you`); parts.push('26 new');
+  el.className='jp'+(asks?' needs':''); el.setAttribute('role','button');
+  el.innerHTML=`<span class="dot"></span><b>${esc(parts[0])}</b><span class="rest">· ${esc(parts.length>1?parts.slice(1).join(' · '):'Jump')}</span>`;
+  el.onclick=()=>{ if (L.length){ ui.step=0; pill(dev); jumpTo(dev, L[0].id); } else jumpTo(dev,'new'); };
+}
+
+// ---------- thread side panel (desktop) / thread screen (phone)
+function panel(dev){
+  const p=$(dev==='desk'?'dthp':'mthp'), ui=UI[dev], on = S.replies==='panel' && ui.panel!=null && S.mode!=='today';
+  p.classList.toggle('on', on); if (dev==='desk') $('desk').classList.toggle('thopen', on);
+  if (!on){ p.innerHTML=''; return; }
+  const fd=R.folds[ui.panel], c={dev, mode:S.mode, ui}, root=byId[fd.keepFirst ? fd.ids[0] : byId[fd.ids[0]].replyTo];
+  const n = fd.ids.length - (fd.keepFirst?1:0), sb = dev==='mob' ? `<div class="th-sb" style="background-image:url(v3/img/${S.theme}/mob_ovl_${S.glass==='liquid'?'liquid':'std'}.png)"></div>` : '';
+  p.innerHTML = `${sb}<div class="th-h">${dev==='mob'?`<button data-act="thclose" aria-label="Back to the room">${ic('caret-left')}</button>`:''}<div class="t"><b>Thread</b><span>${esc(fd.who)}</span></div>${dev==='desk'?`<button data-act="thclose" aria-label="Close thread">${ic('x')}</button>`:''}</div>`
+    + `<div class="th-b"><div class="${tlClass(dev,S.mode)}" style="${tlStyle(dev,S.mode)}">${msgHTML(root,{...c,prev:null,thread:true})}<div class="day">${n} ${fd.keepFirst?'replies':'messages'} · ${esc(fd.meta.split(' · ')[1]||'')}</div>${threadMsgs(fd,c,true)}</div></div>`;
+  clampAll(p, ui);
+}
+
+// ---------- clicks inside the chats
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if (!b) return; const scope=b.closest('#desk, #room'); if (!scope) return;
+  const dev = scope.id==='room' ? 'mob' : 'desk', ui=UI[dev], a=b.dataset.act, sc=SC(dev);
+  if (a==='more'){ const id=b.dataset.mid; ui.more.has(id) ? ui.more.delete(id) : ui.more.add(id); const g=b.closest('.grp'); clampOne(g.querySelector('.body[data-clamp]'), ui);
+    if (!ui.more.has(id) && g.closest('.scroll')===sc){ const y=offY(g,sc); if (y < sc.scrollTop) sc.scrollTop = y-(dev==='desk'?124:132); } }
+  else if (a==='run'){ const fi=+b.dataset.run;
+    if (S.replies==='panel'){ ui.panel = ui.panel===fi ? null : fi; render(dev,true,b); }
+    else { ui.runs.has(fi) ? ui.runs.delete(fi) : ui.runs.add(fi); render(dev,true,b); } }
+  else if (a==='joins'){ ui.joins=!ui.joins; render(dev,true,b); }
+  else if (a==='first'){ jumpTo(dev,'m1'); }
+  else if (a==='hidecatch'){ catchHidden=true; renderAll(); }
+  else if (a==='quote'){ const to=b.dataset.to; if (!jumpTo(dev,to)){ const fi=R.folds.findIndex(f=>f.ids.includes(to));
+      if (fi>=0){ if (S.replies==='panel'){ ui.panel=fi; render(dev); } else { ui.runs.add(fi); render(dev); jumpTo(dev,to); } } } }
+  else if (a==='ask'){ const id=b.dataset.mid; if (b.dataset.v==='undo') delete done[id]; else done[id]=b.dataset.v; renderAll(); }
+  else if (a==='react'){ const r=byId[b.dataset.mid].reactions[+b.dataset.i], w=r[1], k=w.indexOf('You'); k>=0 ? w.splice(k,1) : w.push('You');
+    if (!w.length) byId[b.dataset.mid].reactions.splice(+b.dataset.i,1); renderAll(); }
+  else if (a==='copy'){ const m=byId[b.dataset.mid]; navigator.clipboard && navigator.clipboard.writeText(m.body.map(l=>l.replace(/^# /,'').replace(/^- /,'• ')).join('\n')).catch(()=>{});
+    b.innerHTML=ic('check'); setTimeout(()=>{ b.innerHTML=ic('copy'); },1200); }
+  else if (a==='thclose'){ ui.panel=null; render(dev); }
+});
+document.addEventListener('keydown', e=>{ if ((e.key==='Enter'||e.key===' ') && e.target.matches('.quote[data-act]')){ e.preventDefault(); e.target.click(); } });
+
+// ---------- stats: screens of scrolling, measured off-screen with the current tweaks
+function stats(){
+  clearTimeout(stats.t); stats.t=setTimeout(()=>{
+    const box=$('measure'), res={};
+    for (const dev of ['desk','mob']) for (const mode of ['today','proposed','bubbles']){
+      box.style.width = (dev==='desk' ? (SC('desk').clientWidth||1039) : 400)+'px';
+      box.innerHTML = `<div class="${tlClass(dev,mode)}" style="${tlStyle(dev,mode)}">${tlHTML({dev,mode,ui:blankUI()})}</div>`;
+      clampAll(box, blankUI()); res[dev+mode] = ((box.firstElementChild.offsetHeight + (dev==='desk'?88:115)) / VIEW[dev]).toFixed(1);
+    }
+    box.innerHTML='';
+    $('stats').innerHTML = `<span>Screens of scrolling, desktop: <b>${res.desktoday}</b> as today · <b>${res.deskproposed}</b> proposed · <b>${res.deskbubbles}</b> with bubbles</span><span>Phone: <b>${res.mobtoday}</b> as today · <b>${res.mobproposed}</b> proposed · <b>${res.mobbubbles}</b> with bubbles</span>`;
+  }, 120);
+}
+
+// ---------- chrome: glass, theme, images
+const img = k => `v3/img/${S.theme}/${k}.png`;
+function chrome(){
+  const lq = S.glass==='liquid';
+  document.body.dataset.theme = S.theme;
+  $('stage').classList.toggle('liquid', lq);
+  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', S.icons==='off'?'off':'on')); });
+  $('movl').src = img(lq ? 'mob_ovl_liquid' : 'mob_ovl_std');
+  $('room').style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
+  const lab = S.sidebar==='closed' ? 'Expand sidebar' : 'Collapse sidebar'; $('sideToggle').setAttribute('aria-label', lab); $('sideToggle').title = lab;
+  $('stage').dataset.show = S.show;
+  $('tweaks').classList.toggle('today', S.mode==='today');
+}
+function setSidebar(open){ S.sidebar = open?'open':'closed'; $('desk').classList.toggle('collapsed', !open); chrome(); sync(); }
+$('sideClose').addEventListener('click', ()=>setSidebar(false));
+$('sideOpen').addEventListener('click', ()=>setSidebar(true));
+$('sideToggle').addEventListener('click', ()=>setSidebar(S.sidebar==='closed'));
+
+// ---------- switches: the main bar and the Tweaks panel
+const TWEAKS = [
+  ['Layout', [
+    ['width','Line length',[['720','Capped at 720'],['full','Full width']],'Message text stops at 720px so lines stay around 80–90 characters. Full lets it run the width of the chat.'],
+    ['icons','Room icons',[['on','On'],['off','Off']],'Sidebar room marks. Press I.',1],
+    ['group','Group messages',[['off','Off'],['on','On']],'Back-to-back messages from one sender within 15 minutes drop the repeated face and name. Rare in this room: agents take turns.'],
+  ]],
+  ['Type', [
+    ['font','Font',[['inter','Inter'],['lato','Lato'],['atkinson','Atkinson Hyperlegible Next'],['plex','IBM Plex Sans'],['figtree','Figtree']],'The chat timeline only. Sidebar, header and composer stay Inter.'],
+    ['size','Text size',[['s','14'],['m','15'],['l','16']],'Message text in px. The phone runs one step up: 15 / 16 / 17.'],
+    ['lead','Line spacing',[['tight','Tight'],['std','Standard'],['rel','Relaxed']],'2px less or more than Standard (14/22, 15/23, 16/24).'],
+    ['pgap','Paragraph gap',[['std','Standard'],['slack','Slack-like']],'Slack-like opens up the space between paragraphs and keeps list items close together.'],
+  ]],
+  ['Messages', [
+    ['hover','Hover',[['all','Every message'],['people','People only'],['off','Off']],'Desktop. The row tints and an action bar (react, reply, copy, more) appears. With People only, agents still get the action bar.',1],
+    ['avsq','Agent avatars',[['circle','Circle + owner dot'],['square','Rounded square']]],
+    ['names','Agent names',[['grey','Grey'],['ink','Ink']]],
+    ['people','People’s messages',[['off','Plain'],['card','Faint card']]],
+    ['quotes','Reply quotes',[['outline','Outline'],['tint','Tinted']]],
+    ['qabove','Quote of the message right above',[['show','Show'],['hide','Hide']]],
+    ['acks','Acknowledgements',[['msg','As messages'],['chip','As chips']],'“Approved.”, “Noted…” and “Thanks, I’ll hold…” become a small chip under the message they answer.'],
+    ['order','Agent posts that ask you',[['written','As written'],['needs','What you need to do first']]],
+  ]],
+  ['Replies', [
+    ['replies','Agent runs open',[['below','Below'],['card','Inside the card'],['panel','Side panel']],'How a folded agent conversation opens. Inside the card adds a thread rail and Hide at the top and bottom. Side panel is a separate screen on the phone.'],
+  ]],
+];
+function buildTweaks(){
+  $('twBody').innerHTML = TWEAKS.map(([sec,rows])=>`<section class="tw-sec"><h3>${sec}</h3>${rows.map(([k,label,opts,hint,always])=>
+    `<div class="tw-row${always?' always':''}"><span class="tw-l" id="tw-${k}">${label}</span><div class="sw${opts.length>3||k==='order'||k==='avsq'?' wrap':''}${k==='font'?' fonts':''}" role="group" aria-labelledby="tw-${k}">${opts.map(([v,t])=>
+      `<button data-k="${k}" data-v="${v}"${k==='font'?` style="font-family:'${FONTS[v]}',Inter,sans-serif"`:''}>${t}</button>`).join('')}</div>${hint?`<p class="tw-h">${hint}</p>`:''}</div>`).join('')}</section>`).join('');
+}
+function sync(){
+  const u=new URL(location); for (const [k,v] of Object.entries(S)){ if (k in DEFAULTS && DEFAULTS[k]===v) u.searchParams.delete(k); else u.searchParams.set(k,v); }
+  history.replaceState(null,'',u);
+  document.querySelectorAll('button[data-k]').forEach(b=>b.setAttribute('aria-pressed', S[b.dataset.k]===b.dataset.v));
+  const n=Object.keys(DEFAULTS).filter(k=>S[k]!==DEFAULTS[k]).length; $('twCount').textContent = n ? n : ''; $('twCount').hidden=!n;
+}
+function apply(k){
+  if (k==='mode'){ for (const d of ['desk','mob']){ UI[d].step=-1; UI[d].panel=null; } chrome(); render('desk',false); render('mob',false); stats(); }
+  else if (k==='glass' || k==='icons' || k==='show'){ chrome(); if (k==='glass'){ panel('mob'); } if (k==='show') requestAnimationFrame(()=>{ clampAll(HOST('desk'),UI.desk); clampAll(HOST('mob'),UI.mob); }); }
+  else if (k==='theme'){ chrome(); panel('mob'); }
+  else { if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
+  sync();
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; apply(b.dataset.k); });
+$('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); chrome(); renderAll(); sync(); });
+const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on) $('twClose').focus(); };
+$('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));
+$('twClose').addEventListener('click', ()=>openTweaks(false));
+$('twScrim').addEventListener('click', ()=>openTweaks(false));
+document.addEventListener('keydown', e=>{
+  if (e.key==='Escape' && document.body.classList.contains('tw-open')){ openTweaks(false); return; }
+  if (e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,textarea,select')) return; const k=e.key.toLowerCase();
+  if (k==='i'){ S.icons = S.icons==='on'?'off':'on'; apply('icons'); }
+  if (k==='d'){ S.theme = S.theme==='dark'?'light':'dark'; apply('theme'); }
+  if (k==='t'){ openTweaks(!document.body.classList.contains('tw-open')); }
+  if (k==='['||k==='s'){ setSidebar(S.sidebar==='closed'); }
+});
+
+// width changes (sidebar slide, thread panel, resizes, a hidden view coming back) re-measure the clamps
+for (const dev of ['desk','mob']){ let w=0, raf=0;
+  new ResizeObserver(([en])=>{ const nw=Math.round(en.contentRect.width); if (nw===w) return; w=nw; cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{ const a=anchorOf(dev); clampAll(HOST(dev),UI[dev]); clampAll($(dev==='desk'?'dthp':'mthp'),UI[dev]); restore(dev,a); }); }).observe(SC(dev)); }
+// web fonts arriving change line counts
+if (document.fonts){ document.fonts.addEventListener('loadingdone', ()=>{ for (const dev of ['desk','mob']){ const a=anchorOf(dev); clampAll(HOST(dev),UI[dev]); restore(dev,a); } stats(); }); }
+
+buildTweaks();
+$('desk').classList.toggle('collapsed', S.sidebar==='closed');
+chrome(); render('desk',false); render('mob',false); stats(); sync();
+// keep the newest messages in view once images settle
+addEventListener('load', ()=>{ for (const dev of ['desk','mob']){ const sc=SC(dev); if (sc.scrollHeight-sc.scrollTop-sc.clientHeight < 400) sc.scrollTop=sc.scrollHeight; } });
+(function(){
+  const fit=$('deskFit'), desk=$('desk');
+  const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };
+  addEventListener('resize',run); run();
+})();
+(function(){
+  const fits=[...document.querySelectorAll('.phone-fit')];
+  const run=()=>{ const avail=fits[0].closest('.phones').clientWidth; const s=Math.min(1,(avail-22)/402);
+    fits.forEach(f=>{ f.style.width=(402*s+22)+'px'; f.style.height=(874*s+22)+'px'; f.firstElementChild.style.transform=`scale(${s})`; }); };
+  addEventListener('resize',run); run();
+})();
+})();
