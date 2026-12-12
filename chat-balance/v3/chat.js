@@ -294,7 +294,7 @@ $('sideToggle').addEventListener('click', ()=>setSidebar(S.sidebar==='closed'));
 const PHONE = () => matchMedia('(max-width: 760px)').matches;
 let twKey = null, PUI = blankUI(), puiKey;   // the preview keeps its own open / closed state per option
 function previewHTML(k){
-  const mode = S.mode==='today' ? 'proposed' : S.mode, ui = PUI;
+  const mode = (S.mode==='today' && k!=='mode') ? 'proposed' : S.mode, ui = PUI;
   let dev = PHONE() ? 'mob' : 'desk', note = '', wide = false, focus = null;
   if (k==='hover' || k==='width') dev = 'desk';
   const c = {dev, mode, ui}, M = id => byId[id], cl = (h,n) => h.replace(/data-clamp="\d+"/g, `data-clamp="${n}"`);
@@ -358,13 +358,18 @@ function renderPreview(k = twKey, ov, keep){
     }
     if (keep){ box.scrollTop = y; return; }
     box.scrollTop = 0; const f = p.focus && box.querySelector(p.focus[0]); if (f) box.scrollTop = Math.max(0, offY(f, box) - p.focus[1]);
-    $('twPrevN').textContent = (p.note || '') + (S.mode==='today' ? (p.note?' ':'') + 'Shown as Proposed.' : '');
+    $('twPrevN').textContent = (p.note || '') + (S.mode==='today' && k!=='mode' ? (p.note?' ':'') + 'Shown as Proposed.' : '');
     box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
   } finally { if (ov) S[ov[0]] = was; }
 }
 
 // ---------- switches: the main bar and the Tweaks panel
 const TWEAKS = [
+  ['View', [
+    ['mode','Version',[['today','As today'],['proposed','Proposed'],['bubbles','Bubbles']],'',1],
+    ['glass','Style',[['strip','Standard'],['liquid','Liquid glass']],'The chrome around the chat: sidebar, header, composer and pill.',1],
+    ['theme','Theme',[['light','Light'],['dark','Dark']],'Press D.',1],
+  ]],
   ['Layout', [
     ['width','Line length',[['720','Capped at 720'],['full','Full width']],'Message text stops at 720px so lines stay around 80–90 characters. Full lets it run the width of the chat.'],
     ['icons','Room icons',[['on','On'],['off','Off']],'Sidebar room marks. Press I.',1],
@@ -399,6 +404,7 @@ function sync(){
   const u=new URL(location); for (const [k,v] of Object.entries(S)){ if (k in DEFAULTS && DEFAULTS[k]===v) u.searchParams.delete(k); else u.searchParams.set(k,v); }
   history.replaceState(null,'',u);
   document.querySelectorAll('button[data-k]').forEach(b=>b.setAttribute('aria-pressed', S[b.dataset.k]===b.dataset.v));
+  const lab=(k)=>TWEAKS[0][1].find(r=>r[0]===k)[2].find(o=>o[0]===S[k])[1]; $('l-tw').innerHTML=`${esc(lab('mode'))}<span class="lx"> · ${esc(lab('glass'))} · ${esc(lab('theme'))}</span>`;
   const n=Object.keys(DEFAULTS).filter(k=>S[k]!==DEFAULTS[k]).length; $('twCount').textContent = n ? n : ''; $('twCount').hidden=!n;
 }
 function apply(k){
@@ -428,7 +434,13 @@ twBody.addEventListener('pointerleave', e=>{ if (e.pointerType==='mouse') untry(
 twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b && b.matches(':focus-visible')){ twKey=b.dataset.k; tryOpt(b); } });
 twBody.addEventListener('focusout', e=>{ if (!twBody.contains(e.relatedTarget)) untry(); });
 $('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); twKey=null; chrome(); renderAll(); sync(); renderPreview(); });
-const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
+let lockY = 0;
+function lockPage(on){
+  const b=document.body;
+  if (on && PHONE() && !b.classList.contains('locked')){ lockY=scrollY; b.style.top=(-lockY)+'px'; b.classList.add('locked'); }
+  else if (!on && b.classList.contains('locked')){ b.classList.remove('locked'); b.style.top=''; scrollTo(0,lockY); }
+}
+const openTweaks = on => { lockPage(on); document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
 $('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));
 $('twClose').addEventListener('click', ()=>openTweaks(false));
 $('twScrim').addEventListener('click', ()=>openTweaks(false));

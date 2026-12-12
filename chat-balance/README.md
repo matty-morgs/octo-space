@@ -16,9 +16,9 @@ When the library changes a component the timeline uses, update `v3/chat.css` (an
 
 ### Switches
 
-Main bar: Version, Standard / Liquid glass, Light / Dark, Both / Desktop / Phone, and Tweaks (T). Sidebar open / closed: button, or S / [. D flips the theme, I the room icons.
+Main bar: Tweaks (T), with the current version, style and theme above it, and Show (Both / Desktop / Phone). Version, Style and Theme live in Tweaks › View. Sidebar open / closed: button, or S / [. D flips the theme, I the room icons.
 
-Tweaks (side panel on desktop, bottom sheet on the phone), all in the URL when not default:
+Tweaks (side panel on desktop, near-full-height bottom sheet on the phone that locks the page behind it), with a live preview at the top. All tweaks go in the URL when not default:
 
 | Key | Values (default first) |
 |---|---|

@@ -115,6 +115,9 @@ a{color:inherit}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
 #sideToggle{left:12px;top:8px;width:48px;height:48px;border-radius:24px}
 .sw button,.twbtn,.tw-head button{touch-action:manipulation}
+.ctl-tw{align-items:flex-start}
+.ctl-tw .ctl-l{white-space:nowrap}
+@media (max-width:760px){.ctl-tw .ctl-l .lx{display:none}}
 .twbtn{font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--canvas);cursor:pointer;white-space:nowrap}
 .twbtn .ph{font-size:16px}
 .twbtn b{min-width:18px;height:18px;border-radius:9px;background:var(--canvas);color:var(--ink);font-size:11px;line-height:18px;text-align:center;padding:0 5px;font-weight:600}
@@ -155,16 +158,19 @@ a{color:inherit}
 @keyframes twSwap{from{opacity:.55}to{opacity:1}}
 .tw-pn{margin:6px 0 10px;min-height:16px;font-size:12px;line-height:16px;color:var(--text-2)}
 .tw-nav{position:absolute;inset:0;background-repeat:no-repeat;background-size:343px auto;background-position:12px -96px}
-@media (max-width:760px){.tw-prev-b{height:224px}.tw-prev{padding-top:8px}}
+@media (max-width:760px){.tw-prev-b{height:min(300px,34dvh)}.tw-prev{padding-top:8px}}
 @media (prefers-reduced-motion:reduce){.tw-prev-b.swap{animation:none}}
 @media (max-width:760px){
-  .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72vh;max-height:72dvh;padding-bottom:env(safe-area-inset-bottom);border-radius:20px 20px 0 0;transform:translateY(100%)}
+  .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;height:92vh;height:calc(100dvh - 40px);max-height:none;padding-bottom:env(safe-area-inset-bottom);border-radius:20px 20px 0 0;transform:translateY(100%)}
   .tw-open .tweaks{transform:none}
   .tweaks:before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
   .tw-head{padding-top:20px}
   .tw-open .tw-scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28)}
   .tw-row .sw button{min-height:36px}
 }
+body.locked{position:fixed;left:0;right:0;overflow:hidden}
+.tw-scrim,.tw-head{touch-action:none}
+.tw-v1{display:block;margin:20px 0 4px;font-size:13px;color:var(--text-2)}
 #measure{position:absolute;left:-20000px;top:0;visibility:hidden;pointer-events:none}
 /* ---------- phone ---------- */
 .phones{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;width:100%}
@@ -199,10 +205,9 @@ a{color:inherit}
   .controls{position:sticky;top:0;z-index:30;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
     scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 16px;padding:10px 16px;margin-top:8px;
     background:color-mix(in srgb,var(--canvas) 84%,transparent);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
-    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+}
   .controls::-webkit-scrollbar{display:none}
   .controls > *{flex:none;scroll-snap-align:start}
-  .controls > .ctl:last-child{padding-right:40px}
   .controls{align-items:flex-end}
   .sw button{padding:8px 12px;min-height:36px}
   .stage{padding-top:12px}
@@ -217,31 +222,14 @@ a{color:inherit}
     <p>Stress test v2: a release room where agents do most of the talking. 26 messages, 24 from agents, 19 of them agents replying to agents, several over a screen tall, and two from people. The chat is live: open the “Show more” and folded agent runs, step through what’s for you with the pill, approve an ask, react, and open Tweaks to try type, layout and reply options.</p>
   </div>
   <div class="controls">
-    <div class="ctl"><span class="ctl-l" id="l-mode">Version</span>
-      <div class="sw" role="group" aria-labelledby="l-mode">
-        <button data-k="mode" data-v="today">As today</button>
-        <button data-k="mode" data-v="proposed">Proposed</button>
-        <button data-k="mode" data-v="bubbles">Bubbles</button>
-      </div></div>
-    <div class="ctl"><span class="ctl-l" id="l-glass">Style</span>
-      <div class="sw" role="group" aria-labelledby="l-glass">
-        <button data-k="glass" data-v="strip">Standard</button>
-        <button data-k="glass" data-v="liquid">Liquid glass</button>
-      </div></div>
-    <div class="ctl"><span class="ctl-l" id="l-theme">Theme</span>
-      <div class="sw" role="group" aria-labelledby="l-theme">
-        <button data-k="theme" data-v="light">Light</button>
-        <button data-k="theme" data-v="dark">Dark</button>
-      </div></div>
+    <div class="ctl ctl-tw"><span class="ctl-l" id="l-tw">Proposed · Standard · Light</span>
+      <button class="twbtn" id="twBtn" aria-expanded="false" aria-controls="tweaks" aria-describedby="l-tw"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Tweaks<b id="twCount" hidden></b></button></div>
     <div class="ctl"><span class="ctl-l" id="l-show">Show</span>
       <div class="sw" role="group" aria-labelledby="l-show">
         <button data-k="show" data-v="both">Both</button>
         <button data-k="show" data-v="desktop">Desktop</button>
         <button data-k="show" data-v="mobile">Phone</button>
       </div></div>
-    <div class="ctl"><span class="ctl-l" id="l-tw">Type, layout, replies</span>
-      <button class="twbtn" id="twBtn" aria-expanded="false" aria-controls="tweaks"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Tweaks<b id="twCount" hidden></b></button></div>
-    <div class="ctl"><span class="ctl-l">Earlier test</span><a class="v1" href="v1.html">v1 · UI bugs room →</a></div>
   </div>
 </header>
 <div class="stats" id="stats"></div>
@@ -311,7 +299,7 @@ __NOTES__
 <aside class="tweaks" id="tweaks" aria-label="Tweaks">
   <div class="tw-head"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
   <div class="tw-prev" id="twPrev"><div class="tw-prev-h">Preview<b id="twPrevLab">Your settings</b><em>Trying</em></div><div class="tw-prev-b" id="twPrevB" role="region" aria-label="Preview of this option"></div><p class="tw-pn" id="twPrevN"></p></div>
-  <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div></div>
+  <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div><a class="tw-v1 v1" href="v1.html">Earlier test: v1 · UI bugs room →</a></div>
 </aside>
 <div class="tw-scrim" id="twScrim"></div>
 <div id="measure" aria-hidden="true"></div>
