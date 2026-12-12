@@ -163,8 +163,8 @@ body[data-theme="dark"]{
 .reacts{display:flex;gap:6px;flex-wrap:wrap}
 .react{position:relative;height:26px;border-radius:13px;padding:0 9px 0 7px;display:inline-flex;align-items:center;gap:5px;background:var(--c-surf);box-shadow:inset 0 0 0 1px var(--c-subtle)}
 .react .e{font-size:14px;line-height:18px}.react .n{font-size:12px;line-height:16px;font-weight:500;color:var(--c-t2)}
-.react[data-tip]:hover:after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;white-space:nowrap;background:var(--c-prim);color:var(--c-surf);
-  font-size:12px;line-height:16px;padding:6px 8px;border-radius:6px;pointer-events:none}
+@media (hover:hover){.react[data-tip]:hover:after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;white-space:nowrap;background:var(--c-prim);color:var(--c-surf);
+  font-size:12px;line-height:16px;padding:6px 8px;border-radius:6px;pointer-events:none}}
 
 /* acknowledgement chips */
 .ack{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--c-t2);background:var(--c-bg);border-radius:12px;padding:3px 10px 3px 4px;max-width:100%}
@@ -276,3 +276,5 @@ body[data-theme="dark"]{
 .tw-mini{margin:0 8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--c-line),var(--c-shadow);padding:0 0 10px;display:flex;flex-direction:column;gap:12px;background:var(--c-surf)}
 .tw-mini-h{display:flex;gap:8px;align-items:baseline;padding:10px 12px 8px;border-bottom:1px solid var(--c-subtle);font-size:12px;line-height:16px}
 .tw-mini-h b{font-size:13px;font-weight:600}.tw-mini-h span{color:var(--c-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* touch: every tappable thing is a real click target, no double-tap zoom delay */
+.quote,.jp,.react,.tl button,.thpanel button{cursor:pointer;touch-action:manipulation}

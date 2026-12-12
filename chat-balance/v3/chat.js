@@ -410,9 +410,9 @@ document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]
 const twBody = $('twBody');
 twBody.addEventListener('pointerover', e=>{ if (e.pointerType!=='mouse') return; const b=e.target.closest('button[data-k]'); if (b){ renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); return; }
   const r=e.target.closest('.tw-row'); if (r && r.dataset.k!==twKey){ twKey=r.dataset.k; renderPreview(); } });
-twBody.addEventListener('pointerleave', ()=>renderPreview());
-twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b){ twKey=b.dataset.k; renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); } });
-twBody.addEventListener('focusout', e=>{ if (!twBody.contains(e.relatedTarget)) renderPreview(); });
+twBody.addEventListener('pointerleave', e=>{ if (e.pointerType==='mouse') renderPreview(); });
+twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b && b.matches(':focus-visible')){ twKey=b.dataset.k; renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); } });
+twBody.addEventListener('focusout', e=>{ if (e.relatedTarget && !twBody.contains(e.relatedTarget)) renderPreview(); });
 $('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); twKey=null; chrome(); renderAll(); sync(); renderPreview(); });
 const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
 $('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));
