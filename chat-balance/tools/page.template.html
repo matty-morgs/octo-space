@@ -119,7 +119,7 @@ a{color:inherit}
 .twbtn b{min-width:18px;height:18px;border-radius:9px;background:var(--canvas);color:var(--ink);font-size:11px;line-height:18px;text-align:center;padding:0 5px;font-weight:600}
 .twbtn b[hidden]{display:none}
 /* Tweaks: a side panel on desktop, a bottom sheet on the phone */
-.tweaks{position:fixed;z-index:60;top:12px;right:12px;bottom:12px;width:360px;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
+.tweaks{position:fixed;z-index:60;top:12px;right:12px;bottom:12px;width:420px;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
   border-radius:16px;box-shadow:var(--page-shadow),0 0 0 1px var(--line);transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .26s cubic-bezier(.32,.72,0,1),visibility 0s .26s}
 .tw-open .tweaks{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.32,.72,0,1)}
 .tw-head{display:flex;align-items:center;gap:8px;padding:16px 16px 12px 20px;border-bottom:1px solid var(--line)}
@@ -140,6 +140,21 @@ a{color:inherit}
 .tw-row .sw.fonts{flex-direction:column;align-self:stretch}
 .tw-row .sw.fonts button{text-align:left;font-size:14px;padding:7px 12px}
 .tw-scrim{display:none}
+.tw-prev{flex:none;padding:12px 20px 0;border-bottom:1px solid var(--line)}
+.tw-prev-h{display:flex;align-items:baseline;gap:8px;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:8px}
+.tw-prev-h b{font-size:12px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tw-prev-h em{display:none;font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.02em;text-transform:none;color:var(--text-2);background:var(--seg);border-radius:6px;padding:1px 6px}
+.tw-prev.trying .tw-prev-h em{display:inline}
+.tw-prev-b{position:relative;height:292px;overflow:hidden;margin:0 -12px;padding:16px 4px 0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
+.tw-prev-b .tl{gap:14px}
+.tw-sc{padding-bottom:48px}
+.tw-prev-b.swap{animation:twSwap .16s ease-out}
+@keyframes twSwap{from{opacity:.55}to{opacity:1}}
+.tw-pn{margin:6px 0 10px;min-height:16px;font-size:12px;line-height:16px;color:var(--text-2)}
+.tw-nav{position:absolute;inset:0;background-repeat:no-repeat;background-size:343px auto;background-position:12px -96px}
+@media (max-width:760px){.tw-prev-b{height:224px}.tw-prev{padding-top:8px}}
+@media (prefers-reduced-motion:reduce){.tw-prev-b.swap{animation:none}}
 @media (max-width:760px){
   .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72vh;border-radius:20px 20px 0 0;transform:translateY(100%)}
   .tw-open .tweaks{transform:none}
@@ -293,6 +308,7 @@ __NOTES__
 
 <aside class="tweaks" id="tweaks" aria-label="Tweaks">
   <div class="tw-head"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="tw-prev" id="twPrev"><div class="tw-prev-h">Preview<b id="twPrevLab">Your settings</b><em>Trying</em></div><div class="tw-prev-b" id="twPrevB" aria-hidden="true"></div><p class="tw-pn" id="twPrevN"></p></div>
   <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div></div>
 </aside>
 <div class="tw-scrim" id="twScrim"></div>

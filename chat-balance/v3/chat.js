@@ -290,6 +290,76 @@ $('sideClose').addEventListener('click', ()=>setSidebar(false));
 $('sideOpen').addEventListener('click', ()=>setSidebar(true));
 $('sideToggle').addEventListener('click', ()=>setSidebar(S.sidebar==='closed'));
 
+// ---------- Tweaks preview: a live sample of what the option you're on changes, drawn by the same renderer
+const PHONE = () => matchMedia('(max-width: 760px)').matches;
+let twKey = null;
+function previewHTML(k){
+  const mode = S.mode==='today' ? 'proposed' : S.mode, ui = blankUI();
+  let dev = PHONE() ? 'mob' : 'desk', note = '', wide = false, focus = null;
+  if (k==='hover' || k==='width') dev = 'desk';
+  const c = {dev, mode, ui}, M = id => byId[id], cl = (h,n) => h.replace(/data-clamp="\d+"/g, `data-clamp="${n}"`);
+  const fh = h => h.replace(/class="grp /, 'class="grp fh ');
+  let html;
+  switch (k){
+    case 'icons':
+      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on'))})"></div>`, note:'The sidebar. Room icons follow your Theme.'};
+    case 'width':
+      wide = true; html = msgHTML(M('m12'),{...c,prev:null}) + msgHTML(M('m13'),{...c,prev:M('m12')}) + cl(msgHTML(M('m2'),{...c,prev:M('m13')}),3);
+      note = 'The desktop chat, scaled down. The phone is narrower than 720 either way.'; break;
+    case 'group': {
+      const who = M('m2').who, a = {id:'px1',who,kind:'agent',time:'9:02 AM',body:['#6841 is up for review. It keeps the composer draft when you switch rooms.']},
+            b = {id:'px2',who,kind:'agent',time:'9:04 AM',body:['Also pushed the iPad split view fix to the same branch.']};
+      html = msgHTML(a,{...c,prev:null}) + msgHTML(b,{...c,prev:a}); note = 'A made-up pair: one sender, two minutes apart.'; break; }
+    case 'font': case 'size': case 'lead': case 'pgap':
+      html = msgHTML(M('m2'),{...c,prev:null}).replace(/<div class="quote"[\s\S]*?<\/div><\/div>/,'') + cl(msgHTML(M('m14'),{...c,prev:null}),7); break;
+    case 'hover':
+      html = fh(msgHTML(M('m24'),{...c,prev:null})) + fh(cl(msgHTML(M('m25'),{...c,prev:M('m24')}),2));
+      note = S.hover==='off' ? 'No hover state at all.' : 'Both shown as if the pointer were on them. Desktop only.'; break;
+    case 'avsq': case 'names':
+      html = msgHTML(M('m12'),{...c,prev:null}) + msgHTML(M('m13'),{...c,prev:M('m12')}) + cl(msgHTML(M('m2'),{...c,prev:M('m13')}),2); focus = ['.grp.agent',16]; break;
+    case 'people':
+      html = msgHTML(M('m24'),{...c,prev:null}) + cl(msgHTML(M('m25'),{...c,prev:M('m24')}),2) + msgHTML(M('m12'),{...c,prev:M('m25')}); break;
+    case 'quotes': case 'qabove':
+      html = msgHTML(M('m25'),{...c,prev:M('m24')}) + msgHTML(M('m26'),{...c,prev:M('m25')});
+      if (k==='qabove'){ note = 'The second message replies to the one right above it.'; focus = ['[data-id="m26"]',110]; } break;
+    case 'acks':
+      html = S.acks==='chip' ? msgHTML(M('m25'),{...c,prev:M('m24'),chips:[M('m26')]}) : msgHTML(M('m25'),{...c,prev:M('m24')}) + msgHTML(M('m26'),{...c,prev:M('m25')});
+      focus = S.acks==='chip' ? ['.ack',120] : ['[data-id="m26"]',110]; break;
+    case 'order':
+      html = cl(msgHTML(M('m1'),{...c,prev:null}),7); break;
+    case 'replies': {
+      const fi = R.folds.findIndex(f=>f.keepFirst), fd = R.folds[fi];
+      if (S.replies==='panel') ui.panel = fi; else ui.runs.add(fi);
+      html = cl(msgHTML(M(fd.ids[0]),{...c,prev:null,runAtt:runHTML(fd,fi,c)}),2);
+      if (S.replies==='below') html += cl(threadMsgs(fd,c,false),2);
+      if (S.replies==='panel') html += `<div class="tw-mini"><div class="tw-mini-h"><b>Thread</b><span>${esc(fd.who)}</span></div>${cl(threadMsgs(fd,c,true),2)}</div>`;
+      note = {below:'Opened: the replies drop into the timeline under the card.', card:'Opened: the replies stay inside the card.', panel: dev==='mob'?'Opened: the thread takes over the screen.':'Opened: the thread sits beside the chat.'}[S.replies]; focus = S.replies==='panel' ? ['.tw-mini',150] : ['.run',56]; break; }
+    default:
+      html = msgHTML(M('m24'),{...c,prev:null}) + cl(msgHTML(M('m25'),{...c,prev:M('m24')}),3);
+  }
+  return {html, note, dev, mode, wide, focus};
+}
+function renderPreview(k = twKey, ov){
+  const box = $('twPrevB'); if (!box) return;
+  const was = ov ? S[ov[0]] : null; if (ov) S[ov[0]] = ov[1];
+  try {
+    const row = TWEAKS.flatMap(x=>x[1]).find(r=>r[0]===k), opt = row && row[2].find(o=>o[0]===S[k]);
+    $('twPrevLab').textContent = row ? `${row[1]} · ${opt?opt[1]:''}` : 'Your settings';
+    $('twPrev').classList.toggle('trying', !!ov);
+    const p = previewHTML(k);
+    if (p.raw) box.innerHTML = p.raw;
+    else {
+      box.innerHTML = `<div class="tw-sc"><div class="${tlClass(p.dev,p.mode)}" style="${tlStyle(p.dev,p.mode)}">${p.html}</div></div>`;
+      const sc = box.firstElementChild;
+      if (p.wide){ const w = box.clientWidth - 8, s = w/1039; sc.style.width='1039px'; clampAll(box, blankUI()); const h=sc.offsetHeight; sc.style.transform=`scale(${s})`; sc.style.transformOrigin='0 0'; sc.style.marginBottom=(h*s-h)+'px'; }
+      else clampAll(box, blankUI());
+    }
+    box.scrollTop = 0; const f = p.focus && box.querySelector(p.focus[0]); if (f) box.scrollTop = Math.max(0, offY(f, box) - p.focus[1]);
+    $('twPrevN').textContent = (p.note || '') + (S.mode==='today' ? (p.note?' ':'') + 'Shown as Proposed.' : '');
+    box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
+  } finally { if (ov) S[ov[0]] = was; }
+}
+
 // ---------- switches: the main bar and the Tweaks panel
 const TWEAKS = [
   ['Layout', [
@@ -319,7 +389,7 @@ const TWEAKS = [
 ];
 function buildTweaks(){
   $('twBody').innerHTML = TWEAKS.map(([sec,rows])=>`<section class="tw-sec"><h3>${sec}</h3>${rows.map(([k,label,opts,hint,always])=>
-    `<div class="tw-row${always?' always':''}"><span class="tw-l" id="tw-${k}">${label}</span><div class="sw${opts.length>3||k==='order'||k==='avsq'?' wrap':''}${k==='font'?' fonts':''}" role="group" aria-labelledby="tw-${k}">${opts.map(([v,t])=>
+    `<div class="tw-row${always?' always':''}" data-k="${k}"><span class="tw-l" id="tw-${k}">${label}</span><div class="sw${opts.length>3||k==='order'||k==='avsq'?' wrap':''}${k==='font'?' fonts':''}" role="group" aria-labelledby="tw-${k}">${opts.map(([v,t])=>
       `<button data-k="${k}" data-v="${v}"${k==='font'?` style="font-family:'${FONTS[v]}',Inter,sans-serif"`:''}>${t}</button>`).join('')}</div>${hint?`<p class="tw-h">${hint}</p>`:''}</div>`).join('')}</section>`).join('');
 }
 function sync(){
@@ -333,11 +403,18 @@ function apply(k){
   else if (k==='glass' || k==='icons' || k==='show'){ chrome(); if (k==='glass'){ panel('mob'); } if (k==='show') requestAnimationFrame(()=>{ clampAll(HOST('desk'),UI.desk); clampAll(HOST('mob'),UI.mob); }); }
   else if (k==='theme'){ chrome(); panel('mob'); }
   else { if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
-  sync();
+  sync(); renderPreview();
 }
-document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; apply(b.dataset.k); });
-$('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); chrome(); renderAll(); sync(); });
-const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on) $('twClose').focus(); };
+document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; if (b.closest('#tweaks')) twKey=b.dataset.k; apply(b.dataset.k); });
+// trying an option before choosing it: hover (desktop) or keyboard focus shows it in the preview
+const twBody = $('twBody');
+twBody.addEventListener('pointerover', e=>{ if (e.pointerType!=='mouse') return; const b=e.target.closest('button[data-k]'); if (b){ renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); return; }
+  const r=e.target.closest('.tw-row'); if (r && r.dataset.k!==twKey){ twKey=r.dataset.k; renderPreview(); } });
+twBody.addEventListener('pointerleave', ()=>renderPreview());
+twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b){ twKey=b.dataset.k; renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); } });
+twBody.addEventListener('focusout', e=>{ if (!twBody.contains(e.relatedTarget)) renderPreview(); });
+$('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); twKey=null; chrome(); renderAll(); sync(); renderPreview(); });
+const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
 $('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));
 $('twClose').addEventListener('click', ()=>openTweaks(false));
 $('twScrim').addEventListener('click', ()=>openTweaks(false));

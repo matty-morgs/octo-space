@@ -269,3 +269,10 @@ body[data-theme="dark"]{
 .desk.thopen .jp{left:calc(50% - 220px)}
 .intro,.joins,.events,.newl,.att{padding-right:8px}
 .mob .joins{padding-right:8px}
+/* Tweaks preview: forced hover, mini thread panel */
+.tw-prev-b .tl.hv-all .grp.fh,.tw-prev-b .tl.hv-people .grp.human.fh{background:var(--c-hover);border-radius:4px}
+.tw-prev-b .tl:not(.hv-off) .grp.fh>.row .tools{display:flex}
+.tw-prev-b .tl.ppl .grp.human.fh{background:none}
+.tw-mini{margin:0 8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--c-line),var(--c-shadow);padding:0 0 10px;display:flex;flex-direction:column;gap:12px;background:var(--c-surf)}
+.tw-mini-h{display:flex;gap:8px;align-items:baseline;padding:10px 12px 8px;border-bottom:1px solid var(--c-subtle);font-size:12px;line-height:16px}
+.tw-mini-h b{font-size:13px;font-weight:600}.tw-mini-h span{color:var(--c-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
