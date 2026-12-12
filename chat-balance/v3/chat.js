@@ -292,9 +292,9 @@ $('sideToggle').addEventListener('click', ()=>setSidebar(S.sidebar==='closed'));
 
 // ---------- Tweaks preview: a live sample of what the option you're on changes, drawn by the same renderer
 const PHONE = () => matchMedia('(max-width: 760px)').matches;
-let twKey = null;
+let twKey = null, PUI = blankUI(), puiKey;   // the preview keeps its own open / closed state per option
 function previewHTML(k){
-  const mode = S.mode==='today' ? 'proposed' : S.mode, ui = blankUI();
+  const mode = S.mode==='today' ? 'proposed' : S.mode, ui = PUI;
   let dev = PHONE() ? 'mob' : 'desk', note = '', wide = false, focus = null;
   if (k==='hover' || k==='width') dev = 'desk';
   const c = {dev, mode, ui}, M = id => byId[id], cl = (h,n) => h.replace(/data-clamp="\d+"/g, `data-clamp="${n}"`);
@@ -329,18 +329,20 @@ function previewHTML(k){
       html = cl(msgHTML(M('m1'),{...c,prev:null}),7); break;
     case 'replies': {
       const fi = R.folds.findIndex(f=>f.keepFirst), fd = R.folds[fi];
-      if (S.replies==='panel') ui.panel = fi; else ui.runs.add(fi);
+      if (ui.init!==S.replies){ ui.init=S.replies; ui.runs=new Set([fi]); ui.panel = S.replies==='panel' ? fi : null; }
       html = cl(msgHTML(M(fd.ids[0]),{...c,prev:null,runAtt:runHTML(fd,fi,c)}),2);
       if (S.replies==='below') html += cl(threadMsgs(fd,c,false),2);
-      if (S.replies==='panel') html += `<div class="tw-mini"><div class="tw-mini-h"><b>Thread</b><span>${esc(fd.who)}</span></div>${cl(threadMsgs(fd,c,true),2)}</div>`;
+      if (S.replies==='panel' && ui.panel===fi) html += `<div class="tw-mini"><div class="tw-mini-h"><b>Thread</b><span>${esc(fd.who)}</span></div>${cl(threadMsgs(fd,c,true),2)}</div>`;
       note = {below:'Opened: the replies drop into the timeline under the card.', card:'Opened: the replies stay inside the card.', panel: dev==='mob'?'Opened: the thread takes over the screen.':'Opened: the thread sits beside the chat.'}[S.replies]; focus = S.replies==='panel' ? ['.tw-mini',150] : ['.run',56]; break; }
     default:
       html = msgHTML(M('m24'),{...c,prev:null}) + cl(msgHTML(M('m25'),{...c,prev:M('m24')}),3);
   }
   return {html, note, dev, mode, wide, focus};
 }
-function renderPreview(k = twKey, ov){
+function renderPreview(k = twKey, ov, keep){
   const box = $('twPrevB'); if (!box) return;
+  if (k!==puiKey){ PUI = blankUI(); puiKey = k; }
+  const y = box.scrollTop;
   const was = ov ? S[ov[0]] : null; if (ov) S[ov[0]] = ov[1];
   try {
     const row = TWEAKS.flatMap(x=>x[1]).find(r=>r[0]===k), opt = row && row[2].find(o=>o[0]===S[k]);
@@ -351,9 +353,10 @@ function renderPreview(k = twKey, ov){
     else {
       box.innerHTML = `<div class="tw-sc"><div class="${tlClass(p.dev,p.mode)}" style="${tlStyle(p.dev,p.mode)}">${p.html}</div></div>`;
       const sc = box.firstElementChild;
-      if (p.wide){ const w = box.clientWidth - 8, s = w/1039; sc.style.width='1039px'; clampAll(box, blankUI()); const h=sc.offsetHeight; sc.style.transform=`scale(${s})`; sc.style.transformOrigin='0 0'; sc.style.marginBottom=(h*s-h)+'px'; }
-      else clampAll(box, blankUI());
+      if (p.wide){ const w = box.clientWidth - 8, s = w/1039; sc.style.width='1039px'; clampAll(box, PUI); const h=sc.offsetHeight; sc.style.transform=`scale(${s})`; sc.style.transformOrigin='0 0'; sc.style.marginBottom=(h*s-h)+'px'; }
+      else clampAll(box, PUI);
     }
+    if (keep){ box.scrollTop = y; return; }
     box.scrollTop = 0; const f = p.focus && box.querySelector(p.focus[0]); if (f) box.scrollTop = Math.max(0, offY(f, box) - p.focus[1]);
     $('twPrevN').textContent = (p.note || '') + (S.mode==='today' ? (p.note?' ':'') + 'Shown as Proposed.' : '');
     box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
@@ -405,14 +408,25 @@ function apply(k){
   else { if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
   sync(); renderPreview();
 }
-document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; if (b.closest('#tweaks')) twKey=b.dataset.k; apply(b.dataset.k); });
+document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; if (b.closest('#tweaks')){ twKey=b.dataset.k; trying=false; } apply(b.dataset.k); });
+// the preview is live: Show more, agent runs, Approve / Reply and reactions all work in it
+$('twPrevB').addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if (!b) return; const a=b.dataset.act, ui=PUI;
+  if (a==='more'){ const id=b.dataset.mid; ui.more.has(id) ? ui.more.delete(id) : ui.more.add(id); renderPreview(twKey,null,true); }
+  else if (a==='run'){ const fi=+b.dataset.run; if (S.replies==='panel') ui.panel = ui.panel===fi ? null : fi; else ui.runs.has(fi) ? ui.runs.delete(fi) : ui.runs.add(fi); renderPreview(twKey,null,true); }
+  else if (a==='ask'){ const id=b.dataset.mid; if (b.dataset.v==='undo') delete done[id]; else done[id]=b.dataset.v; renderAll(); renderPreview(twKey,null,true); }
+  else if (a==='react'){ const m=byId[b.dataset.mid], r=m.reactions[+b.dataset.i], w=r[1], i=w.indexOf('You'); i>=0 ? w.splice(i,1) : w.push('You'); if (!w.length) m.reactions.splice(+b.dataset.i,1); renderAll(); renderPreview(twKey,null,true); }
+  else if (a==='copy'){ const m=byId[b.dataset.mid]; navigator.clipboard && navigator.clipboard.writeText(m.body.join('\n')).catch(()=>{}); b.innerHTML=ic('check'); setTimeout(()=>{ b.innerHTML=ic('copy'); },1200); }
+});
 // trying an option before choosing it: hover (desktop) or keyboard focus shows it in the preview
 const twBody = $('twBody');
-twBody.addEventListener('pointerover', e=>{ if (e.pointerType!=='mouse') return; const b=e.target.closest('button[data-k]'); if (b){ renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); return; }
-  const r=e.target.closest('.tw-row'); if (r && r.dataset.k!==twKey){ twKey=r.dataset.k; renderPreview(); } });
-twBody.addEventListener('pointerleave', e=>{ if (e.pointerType==='mouse') renderPreview(); });
-twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b && b.matches(':focus-visible')){ twKey=b.dataset.k; renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v?null:[b.dataset.k,b.dataset.v]); } });
-twBody.addEventListener('focusout', e=>{ if (e.relatedTarget && !twBody.contains(e.relatedTarget)) renderPreview(); });
+let trying = false;   // the preview is showing an option that isn't chosen yet
+const tryOpt = b => { trying = true; renderPreview(b.dataset.k, S[b.dataset.k]===b.dataset.v ? null : [b.dataset.k, b.dataset.v]); };
+const untry = () => { if (trying){ trying = false; renderPreview(); } };
+twBody.addEventListener('pointerover', e=>{ if (e.pointerType!=='mouse') return; const b=e.target.closest('button[data-k]'); if (b) tryOpt(b); else untry(); });
+twBody.addEventListener('pointerleave', e=>{ if (e.pointerType==='mouse') untry(); });
+twBody.addEventListener('focusin', e=>{ const b=e.target.closest('button[data-k]'); if (b && b.matches(':focus-visible')){ twKey=b.dataset.k; tryOpt(b); } });
+twBody.addEventListener('focusout', e=>{ if (!twBody.contains(e.relatedTarget)) untry(); });
 $('twReset').addEventListener('click', ()=>{ Object.assign(S, DEFAULTS); twKey=null; chrome(); renderAll(); sync(); renderPreview(); });
 const openTweaks = on => { document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
 $('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));

@@ -146,9 +146,10 @@ a{color:inherit}
 .tw-prev-h b{font-size:12px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tw-prev-h em{display:none;font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.02em;text-transform:none;color:var(--text-2);background:var(--seg);border-radius:6px;padding:1px 6px}
 .tw-prev.trying .tw-prev-h em{display:inline}
-.tw-prev-b{position:relative;height:292px;overflow:hidden;margin:0 -12px;padding:16px 4px 0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);
+.tw-prev-b{position:relative;height:292px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -12px;padding:16px 4px 0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);
   -webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
 .tw-prev-b .tl{gap:14px}
+.tw-prev-b::-webkit-scrollbar{display:none}
 .tw-sc{padding-bottom:48px}
 .tw-prev-b.swap{animation:twSwap .16s ease-out}
 @keyframes twSwap{from{opacity:.55}to{opacity:1}}
@@ -309,7 +310,7 @@ __NOTES__
 
 <aside class="tweaks" id="tweaks" aria-label="Tweaks">
   <div class="tw-head"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
-  <div class="tw-prev" id="twPrev"><div class="tw-prev-h">Preview<b id="twPrevLab">Your settings</b><em>Trying</em></div><div class="tw-prev-b" id="twPrevB" aria-hidden="true"></div><p class="tw-pn" id="twPrevN"></p></div>
+  <div class="tw-prev" id="twPrev"><div class="tw-prev-h">Preview<b id="twPrevLab">Your settings</b><em>Trying</em></div><div class="tw-prev-b" id="twPrevB" role="region" aria-label="Preview of this option"></div><p class="tw-pn" id="twPrevN"></p></div>
   <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div></div>
 </aside>
 <div class="tw-scrim" id="twScrim"></div>
