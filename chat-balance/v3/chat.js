@@ -155,9 +155,9 @@ function tlClass(dev, mode){
     P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
 }
 function tlStyle(dev, mode){
-  const type = `--font:"${FONTS[S.font]||'Inter'}";--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px`;
+  const type = `--font:'${FONTS[S.font]||'Inter'}';--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px`;
   if (mode==='today') return type+';--cap:9999px';
-  return `--font:"${FONTS[S.font]||'Inter'}";--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px;--cap:${S.width==='720'?'720px':'9999px'}`;
+  return `--font:'${FONTS[S.font]||'Inter'}';--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px;--cap:${S.width==='720'?'720px':'9999px'}`;
 }
 
 // ---------- clamping, measured from the real layout
@@ -442,7 +442,42 @@ function lockPage(on){
   if (on && PHONE() && !b.classList.contains('locked')){ lockY=scrollY; b.style.top=(-lockY)+'px'; b.classList.add('locked'); }
   else if (!on && b.classList.contains('locked')){ b.classList.remove('locked'); b.style.top=''; scrollTo(0,lockY); }
 }
-const openTweaks = on => { lockPage(on); document.body.classList.toggle('tw-open', on); $('twBtn').setAttribute('aria-expanded', on); if (on){ renderPreview(); $('twClose').focus(); } };
+// phone: half height keeps the page above live (and scrolls the phone into view); full height locks the page
+const sheet = $('tweaks'), BODY = document.body;
+function setDetent(d){
+  const full = d==='full';
+  BODY.classList.toggle('tw-full', full && PHONE()); lockPage(full);
+  if (d==='closed'){ BODY.classList.remove('tw-open'); $('twBtn').setAttribute('aria-expanded', false); }
+  requestAnimationFrame(()=>renderPreview(twKey, null, true));
+}
+function revealPhone(){
+  if (!PHONE() || S.show==='desktop') return;
+  const r = $('room').getBoundingClientRect(), top = innerHeight - innerHeight*0.62;
+  const sc = r.height/874;   // the phone is drawn scaled; tuck its composer under the sheet so more messages show
+  scrollBy({top: r.bottom - top + 118*sc, behavior: reduce ? 'auto' : 'smooth'});
+}
+const openTweaks = on => {
+  if (!on){ setDetent('closed'); return; }
+  BODY.classList.add('tw-open'); $('twBtn').setAttribute('aria-expanded', true); renderPreview();
+  if (PHONE()){ revealPhone(); } else $('twClose').focus();
+};
+// drag the grabber or the header: up for full height, down for half, further down to close; a tap toggles half / full
+let drag = null;
+const grabZone = e => PHONE() && !e.target.closest('button') && (e.target.closest('#twGrab') || e.target.closest('#twHead'));
+sheet.addEventListener('pointerdown', e=>{ if (!grabZone(e)) return; drag = {y:e.clientY, h:sheet.offsetHeight, t:performance.now(), moved:false}; try { sheet.setPointerCapture(e.pointerId); } catch(_){} });
+sheet.addEventListener('pointermove', e=>{ if (!drag) return; const dy = e.clientY - drag.y;
+  if (!drag.moved && Math.abs(dy) < 6) return; drag.moved = true; sheet.style.transition='none';
+  sheet.style.height = Math.max(60, Math.min(innerHeight-10, drag.h - dy)) + 'px'; });
+const endDrag = e=>{ if (!drag) return; const d = drag; drag = null;
+  if (!d.moved){ if (e.type==='pointerup') setDetent(BODY.classList.contains('tw-full') ? 'mid' : 'full'); return; }
+  const h = sheet.offsetHeight, v = (e.clientY - d.y) / Math.max(1, performance.now() - d.t), mid = innerHeight*0.62, full = innerHeight-10;
+  let to = v > 0.5 ? (h > mid+40 ? 'mid' : 'closed') : v < -0.5 ? 'full' : h < mid*0.65 ? 'closed' : (Math.abs(h-mid) < Math.abs(h-full) ? 'mid' : 'full');
+  sheet.style.transition = '';
+  if (to==='closed'){ setDetent('closed'); setTimeout(()=>{ sheet.style.height=''; }, 300); }
+  else { requestAnimationFrame(()=>{ sheet.style.height=''; }); setDetent(to); }
+};
+sheet.addEventListener('pointerup', endDrag); sheet.addEventListener('pointercancel', endDrag);
+$('twGrab').addEventListener('keydown', e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); setDetent(BODY.classList.contains('tw-full') ? 'mid' : 'full'); } });
 $('twBtn').addEventListener('click', ()=>openTweaks(!document.body.classList.contains('tw-open')));
 $('twClose').addEventListener('click', ()=>openTweaks(false));
 $('twScrim').addEventListener('click', ()=>openTweaks(false));

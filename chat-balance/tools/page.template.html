@@ -144,6 +144,7 @@ a{color:inherit}
 .tw-row .sw.fonts{flex-direction:column;align-self:stretch}
 .tw-row .sw.fonts button{text-align:left;font-size:14px;padding:7px 12px}
 .tw-scrim{display:none}
+.tw-grab{display:none}
 .tw-prev{flex:none;padding:12px 20px 0;border-bottom:1px solid var(--line)}
 .tw-prev-h{display:flex;align-items:baseline;gap:8px;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:8px}
 .tw-prev-h b{font-size:12px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -159,17 +160,22 @@ a{color:inherit}
 .tw-pn{margin:6px 0 10px;min-height:16px;font-size:12px;line-height:16px;color:var(--text-2)}
 .tw-chrome{position:absolute;inset:0;background-repeat:no-repeat;background-size:402px auto;background-position:50% -4px;background-color:var(--surface)}
 .tw-nav{position:absolute;inset:0;background-repeat:no-repeat;background-size:343px auto;background-position:12px -96px}
-@media (max-width:760px){.tw-prev-b{height:46dvh;margin:0 -8px}.tw-prev-h{margin-bottom:6px}.tw-pn{margin:4px 0 6px}}
+@media (max-width:760px){.tw-prev-b{height:24dvh;margin:0 -8px;transition:height .28s cubic-bezier(.32,.72,0,1)}.tw-full .tw-prev-b{height:44dvh}.tw-prev-h{margin-bottom:6px}.tw-pn{margin:4px 0 6px}}
 @media (prefers-reduced-motion:reduce){.tw-prev-b.swap{animation:none}}
 @media (max-width:760px){
-  .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;height:96vh;height:calc(100dvh - 10px - env(safe-area-inset-top));max-height:none;padding-bottom:env(safe-area-inset-bottom);border-radius:20px 20px 0 0;transform:translateY(100%)}
-  .tw-open .tweaks{transform:none}
-  .tweaks:before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
-  .tw-head{padding:14px 12px 6px 16px}
+  /* two heights: half (page above stays live) and full (page locks, tap above to close); drag the top to move between them */
+  .tweaks{top:auto;left:0;right:0;bottom:0;width:auto;height:62vh;height:62dvh;max-height:none;padding-bottom:env(safe-area-inset-bottom);border-radius:20px 20px 0 0;
+    transform:translateY(100%);touch-action:none;transition:transform .28s cubic-bezier(.32,.72,0,1),height .28s cubic-bezier(.32,.72,0,1),visibility 0s .28s}
+  .tw-open .tweaks{transform:none;transition:transform .28s cubic-bezier(.32,.72,0,1),height .28s cubic-bezier(.32,.72,0,1);box-shadow:0 -8px 32px rgba(0,0,0,.18),0 0 0 1px var(--line)}
+  .tw-full .tweaks{height:calc(100vh - 10px);height:calc(100dvh - 10px - env(safe-area-inset-top))}
+  .tw-grab{display:block;flex:none;height:20px;margin-bottom:-8px;position:relative;cursor:grab;touch-action:none}
+  .tw-grab:before{content:"";position:absolute;top:7px;left:50%;width:36px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
+  .tw-body,.tw-prev-b{touch-action:pan-y}
+  .tw-head{padding:6px 12px 6px 16px;cursor:grab}
   .tw-head h2{font-size:15px}
   .tw-prev{padding:6px 16px 0}
   .tw-body{padding:0 16px 24px}
-  .tw-open .tw-scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28)}
+  .tw-full .tw-scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28)}
   .tw-row .sw button{min-height:36px}
 }
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
@@ -301,7 +307,8 @@ body.locked{position:fixed;left:0;right:0;overflow:hidden}
 __NOTES__
 
 <aside class="tweaks" id="tweaks" aria-label="Tweaks">
-  <div class="tw-head"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="tw-grab" id="twGrab" role="button" tabindex="0" aria-label="Resize tweaks: tap to switch between half and full height, drag down to close"></div>
+  <div class="tw-head" id="twHead"><h2>Tweaks</h2><button id="twReset">Reset</button><button class="x" id="twClose" aria-label="Close tweaks"><i class="ph ph-x" aria-hidden="true"></i></button></div>
   <div class="tw-prev" id="twPrev"><div class="tw-prev-h">Preview<b id="twPrevLab">Your settings</b><em>Trying</em></div><div class="tw-prev-b" id="twPrevB" role="region" aria-label="Preview of this option"></div><p class="tw-pn" id="twPrevN"></p></div>
   <div class="tw-body"><p class="tw-note">As today shows the room as it ships, so most tweaks wait for Proposed or Bubbles.</p><div id="twBody"></div><a class="tw-v1 v1" href="v1.html">Earlier test: v1 · UI bugs room →</a></div>
 </aside>
