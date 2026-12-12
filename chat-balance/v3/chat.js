@@ -152,10 +152,11 @@ function tlHTML(c){
 function tlClass(dev, mode){
   const P = mode!=='today';
   return ['tl', dev==='mob'?'mob':'dk', P&&'prop', mode==='bubbles'&&'bub', P&&S.avsq==='square'&&'sq', P&&S.names==='ink'&&'inkn',
-    P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', P&&S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
+    P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
 }
 function tlStyle(dev, mode){
-  if (mode==='today') return `--fs:${dev==='mob'?15:14}px;--lh:22px;--cap:9999px`;
+  const type = `--font:"${FONTS[S.font]||'Inter'}";--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px`;
+  if (mode==='today') return type+';--cap:9999px';
   return `--font:"${FONTS[S.font]||'Inter'}";--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px;--cap:${S.width==='720'?'720px':'9999px'}`;
 }
 
@@ -293,55 +294,52 @@ $('sideToggle').addEventListener('click', ()=>setSidebar(S.sidebar==='closed'));
 // ---------- Tweaks preview: a live sample of what the option you're on changes, drawn by the same renderer
 const PHONE = () => matchMedia('(max-width: 760px)').matches;
 let twKey = null, PUI = blankUI(), puiKey;   // the preview keeps its own open / closed state per option
+// one sample for every option that can show on it, so you compare on the same messages:
+// qingyun's release notes (headings, bullets, a folded agent run), Yixuan, a product manager post with a quote, and the "Noted." ack right under it
+const SHARED_FOCUS = {font:0, size:0, lead:0, pgap:0, mode:0, theme:0, width:0, avsq:['[data-id="m25"]',16], names:['[data-id="m25"]',16],
+  people:['[data-id="m24"]',16], hover:['[data-id="m24"]',24], quotes:['[data-id="m25"]',16], qabove:['[data-id="m26"]',150], acks:['[data-id="m26"], .ack',150], replies:['.run',40]};
+const isShared = k => k==null || k in SHARED_FOCUS;
 function previewHTML(k){
-  const mode = (S.mode==='today' && k!=='mode') ? 'proposed' : S.mode, ui = PUI;
-  let dev = PHONE() ? 'mob' : 'desk', note = '', wide = false, focus = null;
-  if (k==='hover' || k==='width') dev = 'desk';
+  const everyVersion = ['mode','theme','font','size','lead','pgap','hover'].includes(k);
+  const mode = (S.mode==='today' && !everyVersion) ? 'proposed' : S.mode, ui = PUI;
+  let dev = PHONE() ? 'mob' : 'desk', note = '', wide = false;
+  if (k==='width' || k==='hover') dev = 'desk';
   const c = {dev, mode, ui}, M = id => byId[id], cl = (h,n) => h.replace(/data-clamp="\d+"/g, `data-clamp="${n}"`);
   const fh = h => h.replace(/class="grp /, 'class="grp fh ');
   let html;
   switch (k){
+    case 'glass':
+      return {raw:`<div class="tw-chrome" style="background-image:url(${img(S.glass==='liquid'?'mob_ovl_liquid':'mob_ovl_std')})"></div>`, note:'The room header on the phone. Desktop gets glass pills too.'};
     case 'icons':
-      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on'))})"></div>`, note:'The sidebar. Room icons follow your Theme.'};
-    case 'width':
-      wide = true; html = msgHTML(M('m12'),{...c,prev:null}) + msgHTML(M('m13'),{...c,prev:M('m12')}) + cl(msgHTML(M('m2'),{...c,prev:M('m13')}),3);
-      note = 'The desktop chat, scaled down. The phone is narrower than 720 either way.'; break;
+      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on'))})"></div>`, note:'The sidebar.'};
     case 'group': {
       const who = M('m2').who, a = {id:'px1',who,kind:'agent',time:'9:02 AM',body:['#6841 is up for review. It keeps the composer draft when you switch rooms.']},
             b = {id:'px2',who,kind:'agent',time:'9:04 AM',body:['Also pushed the iPad split view fix to the same branch.']};
       html = msgHTML(a,{...c,prev:null}) + msgHTML(b,{...c,prev:a}); note = 'A made-up pair: one sender, two minutes apart.'; break; }
-    case 'font': case 'size': case 'lead': case 'pgap':
-      html = msgHTML(M('m2'),{...c,prev:null}).replace(/<div class="quote"[\s\S]*?<\/div><\/div>/,'') + cl(msgHTML(M('m14'),{...c,prev:null}),7); break;
-    case 'hover':
-      html = fh(msgHTML(M('m24'),{...c,prev:null})) + fh(cl(msgHTML(M('m25'),{...c,prev:M('m24')}),2));
-      note = S.hover==='off' ? 'No hover state at all.' : 'Both shown as if the pointer were on them. Desktop only.'; break;
-    case 'avsq': case 'names':
-      html = msgHTML(M('m12'),{...c,prev:null}) + msgHTML(M('m13'),{...c,prev:M('m12')}) + cl(msgHTML(M('m2'),{...c,prev:M('m13')}),2); focus = ['.grp.agent',16]; break;
-    case 'people':
-      html = msgHTML(M('m24'),{...c,prev:null}) + cl(msgHTML(M('m25'),{...c,prev:M('m24')}),2) + msgHTML(M('m12'),{...c,prev:M('m25')}); break;
-    case 'quotes': case 'qabove':
-      html = msgHTML(M('m25'),{...c,prev:M('m24')}) + msgHTML(M('m26'),{...c,prev:M('m25')});
-      if (k==='qabove'){ note = 'The second message replies to the one right above it.'; focus = ['[data-id="m26"]',110]; } break;
-    case 'acks':
-      html = S.acks==='chip' ? msgHTML(M('m25'),{...c,prev:M('m24'),chips:[M('m26')]}) : msgHTML(M('m25'),{...c,prev:M('m24')}) + msgHTML(M('m26'),{...c,prev:M('m25')});
-      focus = S.acks==='chip' ? ['.ack',120] : ['[data-id="m26"]',110]; break;
     case 'order':
       html = cl(msgHTML(M('m1'),{...c,prev:null}),7); break;
-    case 'replies': {
+    default: {
       const fi = R.folds.findIndex(f=>f.keepFirst), fd = R.folds[fi];
-      if (ui.init!==S.replies){ ui.init=S.replies; ui.runs=new Set([fi]); ui.panel = S.replies==='panel' ? fi : null; }
-      html = cl(msgHTML(M(fd.ids[0]),{...c,prev:null,runAtt:runHTML(fd,fi,c)}),2);
-      if (S.replies==='below') html += cl(threadMsgs(fd,c,false),2);
-      if (S.replies==='panel' && ui.panel===fi) html += `<div class="tw-mini"><div class="tw-mini-h"><b>Thread</b><span>${esc(fd.who)}</span></div>${cl(threadMsgs(fd,c,true),2)}</div>`;
-      note = {below:'Opened: the replies drop into the timeline under the card.', card:'Opened: the replies stay inside the card.', panel: dev==='mob'?'Opened: the thread takes over the screen.':'Opened: the thread sits beside the chat.'}[S.replies]; focus = S.replies==='panel' ? ['.tw-mini',150] : ['.run',56]; break; }
-    default:
-      html = msgHTML(M('m24'),{...c,prev:null}) + cl(msgHTML(M('m25'),{...c,prev:M('m24')}),3);
+      if (k==='replies' && ui.init!==S.replies){ ui.init=S.replies; ui.runs=new Set([fi]); ui.panel = S.replies==='panel' ? fi : null; }
+      const P = mode!=='today', below = P && S.replies==='below' && ui.runs.has(fi);
+      html = cl(msgHTML(M(fd.ids[0]),{...c,prev:null,runAtt: P ? runHTML(fd,fi,c) : ''}),6);
+      if (below) html += cl(threadMsgs(fd,c,false),2);
+      if (P && S.replies==='panel' && ui.panel===fi) html += `<div class="tw-mini"><div class="tw-mini-h"><b>Thread</b><span>${esc(fd.who)}</span></div>${cl(threadMsgs(fd,c,true),2)}</div>`;
+      const chip = P && S.acks==='chip';
+      let tail = msgHTML(M('m24'),{...c,prev:below?M(fd.ids[fd.ids.length-1]):M(fd.ids[0])}) + cl(msgHTML(M('m25'),{...c,prev:M('m24'),chips: chip?[M('m26')]:[]}),3) + (chip ? '' : msgHTML(M('m26'),{...c,prev:M('m25')}));
+      if (k==='hover') tail = tail.replace(/class="grp (human|agent)/g, 'class="grp fh $1');
+      html += tail;
+      if (k==='hover') note = S.hover==='off' ? 'No hover state at all.' : 'Shown as if the pointer were on each message. Desktop only.';
+      if (k==='width'){ wide = true; note = 'The desktop chat, scaled down.'; }
+      if (k==='replies') note = {below:'Opened: the replies drop into the timeline under the card.', card:'Opened: the replies stay inside the card.', panel: dev==='mob'?'Opened: the thread takes over the screen.':'Opened: the thread sits beside the chat.'}[S.replies];
+      if (k==='qabove') note = '“Noted.” replies to the message right above it.';
+    }
   }
-  return {html, note, dev, mode, wide, focus};
+  return {html, note, dev, mode, wide, focus: SHARED_FOCUS[k] || null, shared: isShared(k)};
 }
 function renderPreview(k = twKey, ov, keep){
   const box = $('twPrevB'); if (!box) return;
-  if (k!==puiKey){ PUI = blankUI(); puiKey = k; }
+  const sk = isShared(k) ? 'shared' : k, same = sk===puiKey; if (!same){ PUI = blankUI(); puiKey = sk; }
   const y = box.scrollTop;
   const was = ov ? S[ov[0]] : null; if (ov) S[ov[0]] = ov[1];
   try {
@@ -356,10 +354,12 @@ function renderPreview(k = twKey, ov, keep){
       if (p.wide){ const w = box.clientWidth - 8, s = w/1039; sc.style.width='1039px'; clampAll(box, PUI); const h=sc.offsetHeight; sc.style.transform=`scale(${s})`; sc.style.transformOrigin='0 0'; sc.style.marginBottom=(h*s-h)+'px'; }
       else clampAll(box, PUI);
     }
-    if (keep){ box.scrollTop = y; return; }
-    box.scrollTop = 0; const f = p.focus && box.querySelector(p.focus[0]); if (f) box.scrollTop = Math.max(0, offY(f, box) - p.focus[1]);
-    $('twPrevN').textContent = (p.note || '') + (S.mode==='today' && k!=='mode' ? (p.note?' ':'') + 'Shown as Proposed.' : '');
-    box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
+    box.scrollTop = y;
+    if (keep) return;
+    const f = p.focus && box.querySelector(p.focus[0]), to = f ? Math.max(0, offY(f, box) - p.focus[1]) : 0;
+    if (same && p.shared && !reduce) box.scrollTo({top:to, behavior:'smooth'}); else box.scrollTop = to;
+    $('twPrevN').textContent = (p.note || '') + (p.mode!==S.mode ? (p.note?' ':'') + 'Shown as Proposed.' : '');
+    if (!same){ box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); }
   } finally { if (ov) S[ov[0]] = was; }
 }
 
@@ -367,32 +367,34 @@ function renderPreview(k = twKey, ov, keep){
 const TWEAKS = [
   ['View', [
     ['mode','Version',[['today','As today'],['proposed','Proposed'],['bubbles','Bubbles']],'',1],
-    ['glass','Style',[['strip','Standard'],['liquid','Liquid glass']],'The chrome around the chat: sidebar, header, composer and pill.',1],
     ['theme','Theme',[['light','Light'],['dark','Dark']],'Press D.',1],
   ]],
-  ['Layout', [
-    ['width','Line length',[['720','Capped at 720'],['full','Full width']],'Message text stops at 720px so lines stay around 80–90 characters. Full lets it run the width of the chat.'],
-    ['icons','Room icons',[['on','On'],['off','Off']],'Sidebar room marks. Press I.',1],
-    ['group','Group messages',[['off','Off'],['on','On']],'Back-to-back messages from one sender within 15 minutes drop the repeated face and name. Rare in this room: agents take turns.'],
-  ]],
   ['Type', [
-    ['font','Font',[['inter','Inter'],['lato','Lato'],['atkinson','Atkinson Hyperlegible Next'],['plex','IBM Plex Sans'],['figtree','Figtree']],'The chat timeline only. Sidebar, header and composer stay Inter.'],
-    ['size','Text size',[['s','14'],['m','15'],['l','16']],'Message text in px. The phone runs one step up: 15 / 16 / 17.'],
-    ['lead','Line spacing',[['tight','Tight'],['std','Standard'],['rel','Relaxed']],'2px less or more than Standard (14/22, 15/23, 16/24).'],
-    ['pgap','Paragraph gap',[['std','Standard'],['slack','Slack-like']],'Slack-like opens up the space between paragraphs and keeps list items close together.'],
+    ['font','Font',[['inter','Inter'],['lato','Lato'],['atkinson','Atkinson Hyperlegible Next'],['plex','IBM Plex Sans'],['figtree','Figtree']],'The chat timeline only. Sidebar, header and composer stay Inter.',1],
+    ['size','Text size',[['s','14'],['m','15'],['l','16']],'Message text in px, in every version. The phone runs one step up: 15 / 16 / 17. Names, times and labels keep their size.',1],
+    ['lead','Line spacing',[['tight','Tight'],['std','Standard'],['rel','Relaxed']],'2px less or more than Standard (14/22, 15/23, 16/24).',1],
+    ['pgap','Paragraph gap',[['std','Standard'],['slack','Slack-like']],'Slack-like opens up the space between paragraphs and keeps list items close together.',1],
   ]],
   ['Messages', [
-    ['hover','Hover',[['all','Every message'],['people','People only'],['off','Off']],'Desktop. The row tints and an action bar (react, reply, copy, more) appears. With People only, agents still get the action bar.',1],
+    ['hover','Hover',[['all','Every message'],['people','People only'],['off','Off']],'Desktop. The message tints and an action bar (react, reply, copy, more) appears. With People only, agents still get the action bar.',1],
     ['avsq','Agent avatars',[['circle','Circle + owner dot'],['square','Rounded square']]],
     ['names','Agent names',[['grey','Grey'],['ink','Ink']]],
     ['people','People’s messages',[['off','Plain'],['card','Faint card']]],
     ['quotes','Reply quotes',[['outline','Outline'],['tint','Tinted']]],
     ['qabove','Quote of the message right above',[['show','Show'],['hide','Hide']]],
     ['acks','Acknowledgements',[['msg','As messages'],['chip','As chips']],'“Approved.”, “Noted…” and “Thanks, I’ll hold…” become a small chip under the message they answer.'],
-    ['order','Agent posts that ask you',[['written','As written'],['needs','What you need to do first']]],
   ]],
   ['Replies', [
     ['replies','Agent runs open',[['below','Below'],['card','Inside the card'],['panel','Side panel']],'How a folded agent conversation opens. Inside the card adds a thread rail and Hide at the top and bottom. Side panel is a separate screen on the phone.'],
+  ]],
+  ['Layout', [
+    ['width','Line length',[['720','Capped at 720'],['full','Full width']],'Message text stops at 720px so lines stay around 80–90 characters. Full lets it run the width of the chat. Desktop only: the phone is narrower than 720.'],
+  ]],
+  ['With their own preview', [
+    ['glass','Style',[['strip','Standard'],['liquid','Liquid glass']],'The chrome around the chat: sidebar, header, composer and pill.',1],
+    ['icons','Room icons',[['on','On'],['off','Off']],'Sidebar room marks. Press I.',1],
+    ['group','Group messages',[['off','Off'],['on','On']],'Back-to-back messages from one sender within 15 minutes drop the repeated face and name. Rare in this room: agents take turns.'],
+    ['order','Agent posts that ask you',[['written','As written'],['needs','What you need to do first']]],
   ]],
 ];
 function buildTweaks(){
@@ -404,7 +406,7 @@ function sync(){
   const u=new URL(location); for (const [k,v] of Object.entries(S)){ if (k in DEFAULTS && DEFAULTS[k]===v) u.searchParams.delete(k); else u.searchParams.set(k,v); }
   history.replaceState(null,'',u);
   document.querySelectorAll('button[data-k]').forEach(b=>b.setAttribute('aria-pressed', S[b.dataset.k]===b.dataset.v));
-  const lab=(k)=>TWEAKS[0][1].find(r=>r[0]===k)[2].find(o=>o[0]===S[k])[1]; $('l-tw').innerHTML=`${esc(lab('mode'))}<span class="lx"> · ${esc(lab('glass'))} · ${esc(lab('theme'))}</span>`;
+  const lab=(k)=>TWEAKS.flatMap(x=>x[1]).find(r=>r[0]===k)[2].find(o=>o[0]===S[k])[1]; $('l-tw').innerHTML=`${esc(lab('mode'))}<span class="lx"> · ${esc(lab('glass'))} · ${esc(lab('theme'))}</span>`;
   const n=Object.keys(DEFAULTS).filter(k=>S[k]!==DEFAULTS[k]).length; $('twCount').textContent = n ? n : ''; $('twCount').hidden=!n;
 }
 function apply(k){
