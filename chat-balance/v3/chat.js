@@ -257,20 +257,32 @@ document.addEventListener('click', e=>{
     b.innerHTML=ic('check'); setTimeout(()=>{ b.innerHTML=ic('copy'); },1200); }
   else if (a==='thclose'){ ui.panel=null; render(dev); }
 });
-// phone: press and hold a message for its actions, the touch version of hover
+// hover follows a real pointer (mouse or trackpad, iPad included), so it never sticks after a tap
+let hvG = null, hvR = null;
+function setHv(e){
+  const t = e.target; let g = t.closest && t.closest('.tl .grp:not(.runwrap)');
+  const run = t.closest && t.closest('.run'); if (g && run && g.contains(run) && !run.contains(g)) g = null;   // over a folded run card: no message hover
+  if (g!==hvG){ hvG && hvG.classList.remove('hv'); hvG=g; g && g.classList.add('hv'); }
+  const r = t.closest && t.closest('.react'); if (r!==hvR){ hvR && hvR.classList.remove('hv'); hvR=r; r && r.classList.add('hv'); }
+}
+document.addEventListener('pointerover', e=>{ if (e.pointerType==='mouse' || e.pointerType==='pen') setHv(e); });
+document.addEventListener('pointerdown', e=>{ if (e.pointerType==='touch'){ hvG && hvG.classList.remove('hv'); hvR && hvR.classList.remove('hv'); hvG=hvR=null; } }, true);
+// touch: press and hold a message for its actions, the touch version of hover (phone and iPad)
 let lpT = 0, lpAt = null;
-const clearLP = () => { document.querySelectorAll('#room .grp.lp').forEach(g=>{ g.classList.remove('lp'); const t=g.querySelector(':scope>.row>.tools.lpbar'); if (t) t.remove(); }); };
-$('room').addEventListener('pointerdown', e=>{
-  if (e.pointerType==='mouse' || e.target.closest('button,.quote,.jp,[data-act]')) return;
-  const g = e.target.closest('#mtl .grp:not(.runwrap), #mthp .grp'); if (!g) { clearLP(); return; }
+const clearLP = () => { document.querySelectorAll('.grp.lp').forEach(g=>{ g.classList.remove('lp'); const t=g.querySelector(':scope>.row>.tools.lpbar'); if (t) t.remove(); }); };
+const LPROOTS = [$('room'), $('desk')];
+LPROOTS.forEach(root=>root.addEventListener('pointerdown', e=>{
+  if (e.pointerType!=='touch' || e.target.closest('button,.quote,.jp,[data-act],a')) return;
+  const g = e.target.closest('.tl .grp:not(.runwrap)'); if (!g) { clearLP(); return; }
   lpAt = {x:e.clientX, y:e.clientY}; clearTimeout(lpT);
   lpT = setTimeout(()=>{ if (S.hover==='off') return; clearLP(); g.classList.add('lp'); const row=g.querySelector(':scope>.row');
+    const old=row.querySelector(':scope>.tools'); if (old) old.remove();
     row.insertAdjacentHTML('afterbegin', toolsHTML(g.dataset.id).replace('class="tools"','class="tools lpbar"')); navigator.vibrate && navigator.vibrate(8); }, 450);
-});
-$('room').addEventListener('pointermove', e=>{ if (lpAt && Math.hypot(e.clientX-lpAt.x, e.clientY-lpAt.y) > 8){ clearTimeout(lpT); lpAt=null; } });
-['pointerup','pointercancel'].forEach(t=>$('room').addEventListener(t, ()=>{ clearTimeout(lpT); lpAt=null; }));
-$('room').addEventListener('contextmenu', e=>{ if (e.target.closest('#mtl, #mthp')) e.preventDefault(); });
-document.addEventListener('pointerdown', e=>{ if (!e.target.closest('#room .grp.lp')) clearLP(); }, true);
+}));
+LPROOTS.forEach(root=>{ root.addEventListener('pointermove', e=>{ if (lpAt && Math.hypot(e.clientX-lpAt.x, e.clientY-lpAt.y) > 8){ clearTimeout(lpT); lpAt=null; } });
+  ['pointerup','pointercancel'].forEach(t=>root.addEventListener(t, ()=>{ clearTimeout(lpT); lpAt=null; }));
+  root.addEventListener('contextmenu', e=>{ if (e.target.closest('.tl')) e.preventDefault(); }); });
+document.addEventListener('pointerdown', e=>{ if (!e.target.closest('.grp.lp')) clearLP(); }, true);
 document.addEventListener('keydown', e=>{ if ((e.key==='Enter'||e.key===' ') && e.target.matches('.quote[data-act]')){ e.preventDefault(); e.target.click(); } });
 
 // ---------- stats: screens of scrolling, measured off-screen with the current tweaks
@@ -289,17 +301,39 @@ function stats(){
 
 // ---------- chrome: glass, theme, images
 const img = k => `v3/img/${S.theme}/${k}.png`;
-const NAVSZ = () => ({s:'',m:'_m',l:'_l'})[S.size] || '';   // the sidebar's room names follow the chat text size
 function chrome(){
   const lq = S.glass==='liquid';
   document.body.dataset.theme = S.theme;
   $('stage').classList.toggle('liquid', lq);
-  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', S.icons==='off'?'off':'on').replace('{sz}', NAVSZ())); });
+  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', S.icons==='off'?'off':'on')); });
   $('movl').src = img(lq ? 'mob_ovl_liquid' : 'mob_ovl_std');
   $('room').style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
   const lab = S.sidebar==='closed' ? 'Expand sidebar' : 'Collapse sidebar'; $('sideToggle').setAttribute('aria-label', lab); $('sideToggle').title = lab;
-  $('stage').dataset.show = S.show;
+  $('stage').dataset.show = S.show; sidebarType();
   $('tweaks').classList.toggle('today', S.mode==='today');
+}
+// ---------- sidebar: live HTML from the Figma "Navigation" frame (rows 40, avatars 32, library tokens),
+// so room names follow the font and size tweaks and rows have a real hover
+const LOGO = `<svg class="logo" width="80" height="20" viewBox="0 0 80 20" fill="#B7B2AD" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="s.space"><path d="M18.4817 14.4507H21.9445V17.7953H18.4817V14.4507Z"/><path d="M22.8397 12.2069L26.0129 11.8022C26.1017 14.046 26.9064 15.3265 28.4038 15.3265C29.4545 15.3265 30.1686 14.6304 30.1686 13.5975C30.1686 10.2529 23.2639 12.3186 23.2865 6.45981C23.2865 3.83395 25.4088 1.85889 28.1579 1.85889C30.9067 1.85889 33.2071 3.76595 33.3188 7.02155L30.034 7.38095C29.9888 5.47388 29.0952 4.59807 28.1579 4.59807C27.2205 4.59807 26.6829 5.31686 26.6829 6.12467C26.6829 9.424 33.5421 7.15755 33.5421 13.4421C33.5421 16.136 31.4198 18.0657 28.4038 18.0657C25.119 18.0657 23.0194 15.7312 22.8397 12.2069Z"/><path d="M44.6236 7.582C44.6236 10.836 42.7471 13.0361 39.3945 13.0361H37.9424V17.794H34.635V2.12793H39.3945C42.7457 2.12793 44.6236 4.328 44.6236 7.582ZM41.2498 7.582C41.2498 5.78664 40.2898 4.82178 38.8359 4.82178H37.9424V10.3438H38.8359C40.2881 10.3438 41.2498 9.35631 41.2498 7.58362V7.582Z"/><path d="M52.7343 14.0689H48.3552L47.4388 17.794H44.065L47.9974 2.12793H53.1357L57.1133 17.794H53.6505L52.7343 14.0689ZM52.085 11.3767L50.5438 5.13745L49.0026 11.3767H52.0867H52.085Z"/><path d="M56.7557 9.96148C56.7557 5.15822 59.3476 1.85889 63.2345 1.85889C66.4076 1.85889 68.7307 3.81129 69.3345 8.07545L65.9833 8.41219C65.7826 5.67462 64.6657 4.55112 63.2345 4.55112C61.3583 4.55112 60.1295 6.72855 60.1295 9.95986C60.1295 13.1912 61.3583 15.3686 63.2571 15.3686C64.7321 15.3686 65.8717 13.91 65.9833 11.7552L69.291 11.9349C69.0448 15.639 66.7443 18.0624 63.2588 18.0624C59.3493 18.0624 56.7574 14.7631 56.7574 9.95986L56.7557 9.96148Z"/><path d="M70.5405 2.12939H79.4995V4.82325H73.8464V8.37022H78.695V11.0641H73.8464V15.1049H79.566V17.7987H70.539V2.13263L70.5405 2.12939Z"/><path d="M17.5395 1.79111C14.1932 -1.36088 8.022 -0.243858 3.75783 4.28581C-0.507973 8.81388 -1.25267 15.0402 2.0936 18.1922C5.43986 21.3441 11.6111 20.2271 15.8753 15.6974C20.1411 11.1694 20.8858 4.9431 17.5395 1.79111ZM13.3546 9.25262C14.4846 10.3178 13.6201 13.0716 11.4233 15.4044C9.22645 17.7373 6.52938 18.7652 5.39776 17.7016C4.26778 16.6364 5.13226 13.8826 7.32912 11.5498C7.46348 11.4074 7.59786 11.2714 7.73545 11.1386C7.13971 11.1904 6.63459 11.0625 6.28169 10.729C5.15169 9.66381 6.01619 6.91007 8.21302 4.57724C10.4099 2.2444 13.107 1.21639 14.2386 2.28C15.3686 3.34524 14.5041 6.09898 12.3072 8.43181C12.1729 8.57429 12.0385 8.71026 11.9009 8.84303C12.4966 8.79122 13.0017 8.91912 13.3546 9.25262Z"/></svg>`;
+const SB = [
+  ['Starred', [['UI bugs','room','03',{med:1}], ['Susan-dev','room','01',{bold:1,count:3}], ['Igor Komolov','human',null,{bold:1,count:1}]]],
+  ['Your agents', [['Susan’s product manager','agent','01'], ['Susan’s QA','agent','03',{bold:1,dot:1}], ['Susan’s Dev3','agent','02']]],
+  ['Rooms', [['Community Support','room','06',{bold:1,count:24}], ['Release train','room','02',{sel:1}], ['Invoke x AG2 – Product Design','room','01'], ['Design reviews','room','05']]],
+  ['Direct messages', [['qingyun','human',null,{bold:1,dot:1}], ['Vidhu Tanwar','human'], ['Adina Egami','human']]],
+];
+function navHTML(liq){
+  const avs = (name,kind,art) => kind==='room' ? `<span class="sav room"><img src="v3/av/room_${art}.png" alt=""></span>`
+    : kind==='agent' ? `<span class="sav"><img src="v3/av/art_${art}.png" alt=""></span>` : `<span class="sav"><img src="v3/av/${PHOTO[name]}.png" alt=""></span>`;
+  const row = ([name,kind,art,o={}]) => `<a class="srow${o.sel?' sel':''}${o.bold?' unread':''}${o.med?' med':''}${kind==='room'?' isroom':''}" href="#" ${o.sel?'aria-current="page"':''} onclick="return false">${avs(name,kind,art)}<span class="sn">${esc(name)}</span>${o.count?`<span class="sbadge">${o.count}</span>`:''}${o.dot?'<span class="sdot" aria-label="unread"></span>':''}</a>`;
+  return `<div class="sws">${LOGO}<span class="ssp"></span><button class="sib" title="Notifications" aria-label="Notifications">${ic('bell')}</button><button class="sib" title="New" aria-label="New">${ic('plus')}</button>${liq?'':`<button class="sib" id="sideClose" title="Collapse sidebar" aria-label="Collapse sidebar">${ic('sidebar-simple')}</button>`}</div>`
+    + `<div class="ssearch">${ic('magnifying-glass')}<span>Find anything</span><kbd>⌘ K</kbd></div>`
+    + SB.map(([sec,rows])=>`<div class="ssec" data-sec="${sec}"><div class="sl">${sec}</div>${rows.map(row).join('')}</div>`).join('')
+    + `<div class="sfoot"><a class="srow" href="#" onclick="return false"><span class="sav ic">${ic('arrow-square-out')}</span><span class="sn">Download desktop app</span></a><a class="srow" href="#" onclick="return false"><span class="sav ic"><i class="me">M</i></span><span class="sn">Matt Morgan</span></a></div>`;
+}
+$('sbStd').innerHTML = navHTML(false); $('sbLiq').innerHTML = navHTML(true);
+function sidebarType(){
+  const sb=$('sidebar'); sb.style.setProperty('--sb-font', `'${FONTS[S.font]||'Inter'}'`); sb.style.setProperty('--sb-fs', SIZE[S.size]+'px'); sb.style.setProperty('--sb-lh', ({s:20,m:22,l:24})[S.size]+'px');
+  sb.classList.toggle('noic', S.icons==='off');
 }
 function setSidebar(open){ S.sidebar = open?'open':'closed'; $('desk').classList.toggle('collapsed', !open); chrome(); sync(); }
 $('sideClose').addEventListener('click', ()=>setSidebar(false));
@@ -326,7 +360,7 @@ function previewHTML(k){
     case 'glass':
       return {raw:`<div class="tw-chrome" style="background-image:url(${img(S.glass==='liquid'?'mob_ovl_liquid':'mob_ovl_std')})"></div>`, note:'The room header on the phone. Desktop gets glass pills too.'};
     case 'icons':
-      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on')+NAVSZ())})"></div>`, note:'The sidebar.'};
+      return {raw:`<div class="sidebar tw-sb${S.icons==='off'?' noic':''}" style="--sb-font:'${FONTS[S.font]||'Inter'}';--sb-fs:${SIZE[S.size]}px;--sb-lh:${({s:20,m:22,l:24})[S.size]}px"><nav class="sb">${navHTML(true)}</nav></div>`, note:'The sidebar. Room names follow your font and text size.', focus:['[data-sec="Rooms"]',8]};
     case 'group': {
       const who = M('m2').who, a = {id:'px1',who,kind:'agent',time:'9:02 AM',body:['#6841 is up for review. It keeps the composer draft when you switch rooms.']},
             b = {id:'px2',who,kind:'agent',time:'9:04 AM',body:['Also pushed the iPad split view fix to the same branch.']};
@@ -353,7 +387,7 @@ function previewHTML(k){
   return {html, note, dev, mode, wide, focus: SHARED_FOCUS[k] || null, shared: isShared(k)};
 }
 function renderPreview(k = twKey, ov, keep){
-  const box = $('twPrevB'); if (!box) return;
+  const box = $('twPrevB'); if (!box || !box.offsetParent) return;   // desktop shows the real chat instead
   const sk = isShared(k) ? 'shared' : k, same = sk===puiKey; if (!same){ PUI = blankUI(); puiKey = sk; }
   const y = box.scrollTop;
   const was = ov ? S[ov[0]] : null; if (ov) S[ov[0]] = ov[1];
@@ -362,7 +396,7 @@ function renderPreview(k = twKey, ov, keep){
     $('twPrevLab').textContent = row ? `${row[1]} · ${opt?opt[1]:''}` : 'Your settings';
     $('twPrev').classList.toggle('trying', !!ov);
     const p = previewHTML(k);
-    if (p.raw) box.innerHTML = p.raw;
+    if (p.raw){ box.innerHTML = p.raw; if (p.focus) p.focus = p.focus; }
     else {
       box.innerHTML = `<div class="tw-sc"><div class="${tlClass(p.dev,p.mode)}" style="${tlStyle(p.dev,p.mode)}">${p.html}</div></div>`;
       const sc = box.firstElementChild;
@@ -428,7 +462,7 @@ function apply(k){
   if (k==='mode'){ for (const d of ['desk','mob']){ UI[d].step=-1; UI[d].panel=null; } chrome(); render('desk',false); render('mob',false); stats(); }
   else if (k==='glass' || k==='icons' || k==='show'){ chrome(); if (k==='glass'){ panel('mob'); } if (k==='show') requestAnimationFrame(()=>{ clampAll(HOST('desk'),UI.desk); clampAll(HOST('mob'),UI.mob); }); }
   else if (k==='theme'){ chrome(); panel('mob'); }
-  else { if (k==='size') chrome(); if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
+  else { if (k==='size' || k==='font') chrome(); if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
   sync(); renderPreview();
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; if (b.closest('#tweaks')){ twKey=b.dataset.k; trying=false; } apply(b.dataset.k); });

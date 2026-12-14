@@ -45,12 +45,16 @@ As today ignores the type and message tweaks: it shows the room as it ships.
 - **Liquid glass**: chat full-bleed, sidebar / rail floating as glass, header as glass pills, floating composer, glass pill and thread panel.
 - **Sidebar**: closing slides the sidebar off to the left (0.24s) while the chat reflows.
 
+### Sidebar
+
+The sidebar is live HTML too (`navHTML()` in `v3/chat.js`, styles under "sidebar" in `v3/chat.css`), rebuilt from the Figma Navigation frame: 40px rows, 32px avatars, library tokens. Room names follow the font and text-size tweaks; rows hover. The collapsed rail is still a render.
+
+Hover is driven by the real pointer (mouse or trackpad, iPad included) rather than CSS `:hover`, so it works where the browser reports touch as the main input and never sticks after a tap. On touch, press and hold a message for the same tint and action bar.
+
 ### Chrome renders (`v3/img/light|dark/`, all 2×)
 
 | File | What | Placed at |
 |---|---|---|
-| `nav_std_on|off` | sidebar contents (flat), 14px row text | 0,0 · 343×1024 |
-| `nav_liq_on|off` | sidebar contents without the sidebar button (liquid) | 8,8 · 327×1008, on CSS glass |
 | `rail_std`, `rail_liq` | nav rail with / without the expand button | 0,0 · 64×1008 / 6,8 · 52×1008 |
 | `hdr_std_l|r` | room header, left and right parts | panel 0,0 |
 | `hdr_liq_l|r` | glass header pill contents; CSS draws the capsules | panel 0,0 |
