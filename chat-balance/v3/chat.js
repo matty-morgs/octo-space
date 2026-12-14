@@ -11,7 +11,7 @@ const ACKS = ['m17','m20','m26'];                       // one-line acknowledgem
 const FONTS = {inter:'Inter',lato:'Lato',atkinson:'Atkinson Hyperlegible Next',plex:'IBM Plex Sans',figtree:'Figtree'};
 const SIZE = {s:14,m:15,l:16}, LH = {s:22,m:23,l:24}, LEAD = {tight:-2,std:0,rel:2};
 const VIEW = {desk:854, mob:722};
-const DEFAULTS = {font:'inter',size:'s',lead:'std',pgap:'std',width:'720',icons:'on',group:'off',hover:'all',
+const DEFAULTS = {space:'grouped',font:'inter',size:'s',lead:'std',pgap:'std',width:'720',icons:'on',group:'off',hover:'all',
   avsq:'circle',names:'grey',people:'off',quotes:'outline',qabove:'show',acks:'msg',order:'written',replies:'below'};
 const BASE = {mode:'proposed',glass:'strip',theme:'light',sidebar:'open',show:'both'};
 const S = Object.assign({}, BASE, DEFAULTS);
@@ -152,7 +152,7 @@ function tlHTML(c){
 function tlClass(dev, mode){
   const P = mode!=='today';
   return ['tl', dev==='mob'?'mob':'dk', P&&'prop', mode==='bubbles'&&'bub', P&&S.avsq==='square'&&'sq', P&&S.names==='ink'&&'inkn',
-    P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
+    P&&S.people==='card'&&'ppl', P&&S.quotes==='tint'&&'qtint', P&&S.space==='grouped'&&'sg', S.pgap==='slack'&&'pgap', 'hv-'+S.hover].filter(Boolean).join(' ');
 }
 function tlStyle(dev, mode){
   const type = `--font:'${FONTS[S.font]||'Inter'}';--fs:${SIZE[S.size]+(dev==='mob'?1:0)}px;--lh:${LH[S.size]+LEAD[S.lead]}px`;
@@ -345,7 +345,7 @@ const PHONE = () => matchMedia('(max-width: 760px)').matches;
 let twKey = null, PUI = blankUI(), puiKey;   // the preview keeps its own open / closed state per option
 // one sample for every option that can show on it, so you compare on the same messages:
 // qingyun's release notes (headings, bullets, a folded agent run), Yixuan, a product manager post with a quote, and the "Noted." ack right under it
-const SHARED_FOCUS = {font:0, size:0, lead:0, pgap:0, mode:0, theme:0, width:0, avsq:['[data-id="m25"]',16], names:['[data-id="m25"]',16],
+const SHARED_FOCUS = {space:0, font:0, size:0, lead:0, pgap:0, mode:0, theme:0, width:0, avsq:['[data-id="m25"]',16], names:['[data-id="m25"]',16],
   people:['[data-id="m24"]',16], hover:['[data-id="m24"]',24], quotes:['[data-id="m25"]',16], qabove:['[data-id="m26"]',150], acks:['[data-id="m26"], .ack',150], replies:['.run',40]};
 const isShared = k => k==null || k in SHARED_FOCUS;
 function previewHTML(k){
@@ -437,6 +437,7 @@ const TWEAKS = [
     ['replies','Agent runs open',[['below','Below'],['card','Inside the card'],['panel','Side panel']],'How a folded agent conversation opens. Inside the card adds a thread rail and Hide at the top and bottom. Side panel is a separate screen on the phone.'],
   ]],
   ['Layout', [
+    ['space','Spacing',[['grouped','Grouped · 3 : 1'],['even','Even (before)']],'Grouped keeps a message’s parts close (the name sits on its text, 8px to reactions and between blocks) and puts at least 3× that, 24px or more, between messages, so each entry reads as one unit. Measured as visible ink, not boxes. Inside a post: list items 2px, paragraphs 6px, a heading sits 2px from its text with 12px above it. Even is the earlier spacing.'],
     ['width','Line length',[['720','Capped at 720'],['full','Full width']],'Message text stops at 720px so lines stay around 80–90 characters. Full lets it run the width of the chat. Desktop only: the phone is narrower than 720.'],
   ]],
   ['With their own preview', [

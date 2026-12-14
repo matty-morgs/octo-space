@@ -321,3 +321,26 @@ body[data-theme="dark"]{
 .sfoot{margin-top:auto;padding-top:7px;border-top:1px solid rgba(0,0,0,.1);flex:none}
 .sfoot .srow{min-height:48px}
 .sfoot .sn{font-size:14px;line-height:20px}
+
+/* ---------- grouped spacing (proximity), measured as visible ink, not boxes ----------
+   inside a message: name sits on its text (about 6 ink), text to reactions / Show more 8 ink, blocks 8;
+   between messages: 24+ ink, at least 3x the largest gap inside one. Text lines carry about 3-4px of
+   leading above and below, so the box values below are smaller than the ink they produce. */
+.tl.sg{gap:16px}                                   /* 4 + 16 + 4 + the name leading: 26 ink after reactions, about 30 after text */
+.tl.sg .grp{gap:0;padding-bottom:4px}              /* row padding 4 + text leading 4 = 8 ink to reactions */
+.tl.sg .mc{gap:8px}                                /* text, quote card and asks block: 8 apart */
+.tl.sg .mh{margin-bottom:-4px}                     /* name to a quote or asks block: 4 */
+.tl.sg .mh+.body{margin-top:-4px}                  /* name right on its text, like Slack */
+.tl.sg .att{gap:8px}
+.tl.sg .grp.contg{margin-top:-8px}
+.tl.sg .run .thread .grp{gap:0}
+/* inside a post: list items 2, paragraphs 6, a heading hugs what it introduces (2) with 12 above it */
+.tl.sg .body>*+*{margin-top:6px}
+.tl.sg .body>.li+.li{margin-top:2px}
+.tl.sg .body>.h+*{margin-top:2px}
+.tl.sg .body>*+.h{margin-top:12px}
+/* with the Slack-like paragraph gap: paragraphs 12, sections 16, items and headings stay tight */
+.tl.sg.pgap .body>*+*{margin-top:12px}
+.tl.sg.pgap .body>.li+.li{margin-top:2px}
+.tl.sg.pgap .body>.h+*{margin-top:2px}
+.tl.sg.pgap .body>*+.h{margin-top:16px}
