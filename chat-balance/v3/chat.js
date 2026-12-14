@@ -257,6 +257,20 @@ document.addEventListener('click', e=>{
     b.innerHTML=ic('check'); setTimeout(()=>{ b.innerHTML=ic('copy'); },1200); }
   else if (a==='thclose'){ ui.panel=null; render(dev); }
 });
+// phone: press and hold a message for its actions, the touch version of hover
+let lpT = 0, lpAt = null;
+const clearLP = () => { document.querySelectorAll('#room .grp.lp').forEach(g=>{ g.classList.remove('lp'); const t=g.querySelector(':scope>.row>.tools.lpbar'); if (t) t.remove(); }); };
+$('room').addEventListener('pointerdown', e=>{
+  if (e.pointerType==='mouse' || e.target.closest('button,.quote,.jp,[data-act]')) return;
+  const g = e.target.closest('#mtl .grp:not(.runwrap), #mthp .grp'); if (!g) { clearLP(); return; }
+  lpAt = {x:e.clientX, y:e.clientY}; clearTimeout(lpT);
+  lpT = setTimeout(()=>{ if (S.hover==='off') return; clearLP(); g.classList.add('lp'); const row=g.querySelector(':scope>.row');
+    row.insertAdjacentHTML('afterbegin', toolsHTML(g.dataset.id).replace('class="tools"','class="tools lpbar"')); navigator.vibrate && navigator.vibrate(8); }, 450);
+});
+$('room').addEventListener('pointermove', e=>{ if (lpAt && Math.hypot(e.clientX-lpAt.x, e.clientY-lpAt.y) > 8){ clearTimeout(lpT); lpAt=null; } });
+['pointerup','pointercancel'].forEach(t=>$('room').addEventListener(t, ()=>{ clearTimeout(lpT); lpAt=null; }));
+$('room').addEventListener('contextmenu', e=>{ if (e.target.closest('#mtl, #mthp')) e.preventDefault(); });
+document.addEventListener('pointerdown', e=>{ if (!e.target.closest('#room .grp.lp')) clearLP(); }, true);
 document.addEventListener('keydown', e=>{ if ((e.key==='Enter'||e.key===' ') && e.target.matches('.quote[data-act]')){ e.preventDefault(); e.target.click(); } });
 
 // ---------- stats: screens of scrolling, measured off-screen with the current tweaks
@@ -275,11 +289,12 @@ function stats(){
 
 // ---------- chrome: glass, theme, images
 const img = k => `v3/img/${S.theme}/${k}.png`;
+const NAVSZ = () => ({s:'',m:'_m',l:'_l'})[S.size] || '';   // the sidebar's room names follow the chat text size
 function chrome(){
   const lq = S.glass==='liquid';
   document.body.dataset.theme = S.theme;
   $('stage').classList.toggle('liquid', lq);
-  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', S.icons==='off'?'off':'on')); });
+  document.querySelectorAll('img[data-k]').forEach(i=>{ i.src = img(i.dataset.k.replace('{icons}', S.icons==='off'?'off':'on').replace('{sz}', NAVSZ())); });
   $('movl').src = img(lq ? 'mob_ovl_liquid' : 'mob_ovl_std');
   $('room').style.backgroundImage = lq ? 'none' : `url(${img('mob_base')})`;
   const lab = S.sidebar==='closed' ? 'Expand sidebar' : 'Collapse sidebar'; $('sideToggle').setAttribute('aria-label', lab); $('sideToggle').title = lab;
@@ -311,7 +326,7 @@ function previewHTML(k){
     case 'glass':
       return {raw:`<div class="tw-chrome" style="background-image:url(${img(S.glass==='liquid'?'mob_ovl_liquid':'mob_ovl_std')})"></div>`, note:'The room header on the phone. Desktop gets glass pills too.'};
     case 'icons':
-      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on'))})"></div>`, note:'The sidebar.'};
+      return {raw:`<div class="tw-nav" style="background-image:url(${img('nav_std_'+(S.icons==='off'?'off':'on')+NAVSZ())})"></div>`, note:'The sidebar.'};
     case 'group': {
       const who = M('m2').who, a = {id:'px1',who,kind:'agent',time:'9:02 AM',body:['#6841 is up for review. It keeps the composer draft when you switch rooms.']},
             b = {id:'px2',who,kind:'agent',time:'9:04 AM',body:['Also pushed the iPad split view fix to the same branch.']};
@@ -371,12 +386,12 @@ const TWEAKS = [
   ]],
   ['Type', [
     ['font','Font',[['inter','Inter'],['lato','Lato'],['atkinson','Atkinson Hyperlegible Next'],['plex','IBM Plex Sans'],['figtree','Figtree']],'The chat timeline only. Sidebar, header and composer stay Inter.',1],
-    ['size','Text size',[['s','14'],['m','15'],['l','16']],'Message text in px, in every version. The phone runs one step up: 15 / 16 / 17. Names, times and labels keep their size.',1],
+    ['size','Text size',[['s','14'],['m','15'],['l','16']],'Message text and sidebar room names, in every version. The phone runs one step up: 15 / 16 / 17. Names, times and labels in messages keep their size.',1],
     ['lead','Line spacing',[['tight','Tight'],['std','Standard'],['rel','Relaxed']],'2px less or more than Standard (14/22, 15/23, 16/24).',1],
     ['pgap','Paragraph gap',[['std','Standard'],['slack','Slack-like']],'Slack-like opens up the space between paragraphs and keeps list items close together.',1],
   ]],
   ['Messages', [
-    ['hover','Hover',[['all','Every message'],['people','People only'],['off','Off']],'Desktop. The message tints and an action bar (react, reply, copy, more) appears. With People only, agents still get the action bar.',1],
+    ['hover','Hover',[['all','Every message'],['people','People only'],['off','Off']],'On desktop, pointing at a message tints it and shows an action bar (react, reply, copy, more). Phones have no hover, so press and hold a message instead. With People only, agents still get the action bar.',1],
     ['avsq','Agent avatars',[['circle','Circle + owner dot'],['square','Rounded square']]],
     ['names','Agent names',[['grey','Grey'],['ink','Ink']]],
     ['people','People’s messages',[['off','Plain'],['card','Faint card']]],
@@ -413,7 +428,7 @@ function apply(k){
   if (k==='mode'){ for (const d of ['desk','mob']){ UI[d].step=-1; UI[d].panel=null; } chrome(); render('desk',false); render('mob',false); stats(); }
   else if (k==='glass' || k==='icons' || k==='show'){ chrome(); if (k==='glass'){ panel('mob'); } if (k==='show') requestAnimationFrame(()=>{ clampAll(HOST('desk'),UI.desk); clampAll(HOST('mob'),UI.mob); }); }
   else if (k==='theme'){ chrome(); panel('mob'); }
-  else { if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
+  else { if (k==='size') chrome(); if (k==='replies'){ for (const d of ['desk','mob']){ UI[d].panel=null; } } renderAll(); }
   sync(); renderPreview();
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('button[data-k]'); if (!b) return; S[b.dataset.k]=b.dataset.v; if (b.closest('#tweaks')){ twKey=b.dataset.k; trying=false; } apply(b.dataset.k); });

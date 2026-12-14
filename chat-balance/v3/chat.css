@@ -80,7 +80,7 @@ body[data-theme="dark"]{
 .inkn .agent .name{color:var(--c-t1)}
 .tag{font-size:12px;line-height:16px;font-weight:600;color:var(--c-svon);background:var(--c-sv);border-radius:4px;padding:1px 4px}
 .time{font-size:12px;line-height:16px;color:var(--c-tq)}
-.body{font-size:var(--fs);line-height:var(--lh);overflow-wrap:anywhere}
+.body{font-size:var(--fs);line-height:var(--lh);letter-spacing:.02em;overflow-wrap:anywhere}
 .body p{margin:0}
 .body>*+*{margin-top:var(--ps)}
 .body .h{font-weight:600}
@@ -278,3 +278,10 @@ body[data-theme="dark"]{
 .tw-mini-h b{font-size:13px;font-weight:600}.tw-mini-h span{color:var(--c-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* touch: every tappable thing is a real click target, no double-tap zoom delay */
 .quote,.jp,.react,.tl button,.thpanel button{cursor:pointer;touch-action:manipulation}
+/* phone long-press: same tint and action bar as desktop hover */
+.mob .grp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tl.hv-all .grp.lp,.tl.hv-people .grp.lp{background:var(--c-hover);border-radius:4px}
+.tl .grp.foryou.lp{background:var(--c-acch);border-radius:0}
+.tl.hv-people .grp.agent.lp:not(.foryou){background:none}
+.tl .grp.lp>.row .tools.lpbar{display:flex;top:-16px;right:8px}
+.tl .tools.lpbar button{width:36px;height:36px}
