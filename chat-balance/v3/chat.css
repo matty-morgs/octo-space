@@ -369,10 +369,10 @@ body[data-theme] .tl.qtint{--c-qtint:var(--c-bg)}
 .tl{--bleedL:0px;--bleedR:0px}
 #dtl{--bleedL:24px;--bleedR:34px}
 .prop .grp.foryou{margin-left:calc(-1 * var(--bleedL));margin-right:calc(-1 * var(--bleedR));padding-left:var(--bleedL);padding-right:var(--bleedR);
-  background:color-mix(in srgb,var(--c-acc) 55%,var(--c-surf))}
+  background:var(--c-acc)}
 .prop.sg .grp.foryou{padding-top:12px;padding-bottom:20px}
 .prop.sg .grp.foryou + .grp{margin-top:-4px}
-.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv,.tl .grp.foryou.lp{background:var(--c-acc)}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv,.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
 /* run avatar stack */
 .runrow{padding-top:0;padding-bottom:0}
 .avstack{position:relative;width:36px;height:36px;flex:none}
