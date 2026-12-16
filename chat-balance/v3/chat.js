@@ -7,16 +7,17 @@ const $ = id => document.getElementById(id);
 const byId = Object.fromEntries(R.messages.map(m=>[m.id,m]));
 const PHOTO = {'Igor Komolov':'Igor','Yixuan Zhai':'Yixuan','qingyun':'qingyun','Vidhu Tanwar':'Vidhu','Adina Egami':'Adina'};
 const ART = {}; for (const m of R.messages) if (m.art) ART[m.who]=m.art;
-const ACKS = ['m17','m20','m26'];                       // one-line acknowledgements
+const ACKS = ['m17','m20','m26'];
+const U = R.unreadFrom, NEWN = R.messages.length - R.messages.findIndex(m=>m.id===U), NEWAT = (byId[U]||{}).time || '';   // where you left off                       // one-line acknowledgements
 const FONTS = {inter:'Inter',lato:'Lato',atkinson:'Atkinson Hyperlegible Next',plex:'IBM Plex Sans',figtree:'Figtree'};
 const SIZE = {s:14,m:15,l:16}, LH = {s:22,m:23,l:24}, LEAD = {tight:-2,std:0,rel:2};
 const VIEW = {desk:854, mob:722};
-const DEFAULTS = {space:'grouped',font:'inter',size:'s',lead:'std',pgap:'std',width:'720',icons:'on',group:'off',hover:'all',
-  avsq:'circle',names:'grey',people:'off',quotes:'outline',qabove:'show',acks:'msg',order:'written',replies:'below'};
-const BASE = {mode:'proposed',glass:'strip',theme:'light',sidebar:'open',show:'both'};
+// the team defaults (Matt's calls, Dec 16)
+const DEFAULTS = {space:'grouped',font:'inter',size:'s',lead:'tight',pgap:'std',width:'720',icons:'off',group:'on',hover:'all',
+  avsq:'circle',names:'grey',people:'off',quotes:'tint',qabove:'show',acks:'msg',order:'written',replies:'card'};
+const BASE = {mode:'proposed',glass:'liquid',theme:'light',sidebar:'open',show:'both'};
 const S = Object.assign({}, BASE, DEFAULTS);
 const q = new URLSearchParams(location.search); for (const k of Object.keys(S)) if (q.get(k)) S[k]=q.get(k);
-if (!q.get('theme') && matchMedia('(prefers-color-scheme: dark)').matches) S.theme='dark';
 if (!q.get('show') && matchMedia('(max-width: 760px)').matches) S.show='mobile';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,7 +58,7 @@ function offY(el, sc){ let y=0, e=el; while (e && e!==sc){ y+=e.offsetTop; e=e.o
 // ---------- pieces
 function quoteHTML(m, c){
   const p = byId[m.replyTo]; const snip = (c.mode==='today' && p.today_lead ? p.today_lead+' ' : '') + plain(p);
-  return `<div class="quote" data-act="quote" data-to="${p.id}" role="button" tabindex="0" title="Go to the original message"><div class="qh">${ic('arrow-bend-up-left')}${av(p.who,20)}<b>${esc(p.who)}</b><span class="time">${p.time}</span></div><div class="snip">${inl(snip)}</div></div>`;
+  return `<div class="quote" data-act="quote" data-to="${p.id}" role="button" tabindex="0" title="Go to the original message"><div class="qh">${ic('arrow-bend-up-left')}${c.mode!=='today'?'<span class="rto">Replying to</span>':''}${av(p.who,20)}<b>${esc(p.who)}</b><span class="time">${p.time}</span></div><div class="snip">${inl(snip)}</div></div>`;
 }
 function asksHTML(m){
   const a=m.asks, you=youAsked(m), d=done[m.id], names=a.who.filter(w=>w!=='You').join(', '), appr=/^Approve/.test(a.what);
@@ -85,7 +86,7 @@ function msgHTML(m, c){
   const tools = c.dev==='desk' ? toolsHTML(m.id) : '';
   const row = cont
     ? `<div class="row cont">${tools}<span class="gut"><span class="ctime">${short(m.time)}</span></span><div class="mc">${body}</div></div>`
-    : `<div class="row">${tools}${av(m.who,0,true)}<div class="mc"><div class="mh"><span class="name">${esc(m.who)}</span>${ag?'<span class="tag">Agent</span>':''}<span class="time">${m.time}</span></div>${P&&m.asks?asksHTML(m):''}${showQ?quoteHTML(m,c):''}${body}</div></div>`;
+    : `<div class="row">${tools}${av(m.who,0,true)}<div class="mc"><div class="mh">${P&&ag?'<span class="tag">Agent</span>':''}<span class="name">${esc(m.who)}</span>${!P&&ag?'<span class="tag">Agent</span>':''}<span class="time">${m.time}</span></div>${P&&m.asks?asksHTML(m):''}${P ? body+(showQ?quoteHTML(m,c):'') : (showQ?quoteHTML(m,c):'')+body}</div></div>`;
   const att = (clamp?`<button class="more${P?'':' today'}" data-act="more" data-mid="${m.id}" hidden></button>`:'') + reactsHTML(m)
     + (m.thread && !P ? threadChip(m) : '') + (c.chips||[]).map(ackHTML).join('') + (c.runAtt||'');
   return `<div class="grp ${ag?'agent':'human'}${fy?' foryou':''}${cont?' contg':''}" data-id="${m.id}">${row}${att?`<div class="att">${att}</div>`:''}</div>`;
@@ -124,11 +125,11 @@ function joinsHTML(c){
   const open=c.ui.joins, faces=`<span class="faces">${['qingyun','Vidhu Tanwar','Mark','Vidhu’s release manager'].map(w=>av(w)).join('')}</span>`;
   return `<div class="joins" data-id="joins"><button class="jbtn" data-act="joins" aria-expanded="${open}" title="${open?'Hide':'See'} each join and invite">${faces}<span class="txt">${esc(R.eventsSummary)}</span><span class="when">16 Oct, 05:34–06:02</span>${ic(open?'caret-up':'caret-down')}</button>${c.dev==='desk'?`<button class="invite">${ic('user-plus')}Invite people</button>`:''}</div>${open?eventsHTML():''}`;
 }
-const catchHTML = () => `<div class="catch"><div class="hd">${ic('sparkle')}<b>Catch up</b><span>26 new since 9:00 AM</span></div><div class="sum">${R.catchup.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div><div class="ft"><button data-act="first">Jump to first unread</button><span>·</span><button data-act="hidecatch">Hide</button></div></div>`;
+const catchHTML = () => `<div class="catch"><div class="hd">${ic('sparkle')}<b>Catch up</b><span>${NEWN} new since ${NEWAT}</span></div><div class="sum">${R.catchup.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div><div class="ft"><button data-act="first">Jump to first unread</button><span>·</span><button data-act="hidecatch">Hide</button></div></div>`;
 
 function tlHTML(c){
-  const P = c.mode!=='today', out=[introHTML(c), P?joinsHTML(c):eventsHTML(), '<div class="day">Today</div>',
-    `<div class="newl" data-id="new"><div class="line">New</div>${P&&!catchHidden?catchHTML():''}</div>`];
+  const P = c.mode!=='today', out=[introHTML(c), P?joinsHTML(c):eventsHTML(), '<div class="day">Today</div>'];
+  const NEWL = `<div class="newl" data-id="new"><div class="line">New</div>${P&&!catchHidden?catchHTML():''}</div>`; let newDone = false;
   const foldOf={}, keepFold={};
   if (P) R.folds.forEach((fd,i)=>{ if (fd.keepFirst) keepFold[fd.ids[0]]={fd,i};
     fd.ids.forEach((id,j)=>{ if (fd.keepFirst && j===0) return; foldOf[id]={fd,i,first: fd.keepFirst? j===1 : j===0}; }); });
@@ -141,12 +142,14 @@ function tlHTML(c){
   let prev=null;
   const below = (fd,i) => { if (S.replies==='below' && c.ui.runs.has(i)){ out.push(threadMsgs(fd,c,false)); prev=byId[fd.ids[fd.ids.length-1]]; return true; } return false; };
   for (const it of list){
+    if (!newDone && ((it.m && it.m.id===U) || (it.run && it.run.fd.ids.includes(U)))){ out.push(NEWL); newDone = true; prev = null; }
     if (it.run){ out.push(`<div class="grp runwrap" data-id="run${it.run.i}"><div class="att">${runHTML(it.run.fd,it.run.i,c)}</div></div>`);
       if (!below(it.run.fd,it.run.i)) prev=null; continue; }
     const kf = keepFold[it.m.id];
     out.push(msgHTML(it.m, {...c, prev, chips:it.chips, runAtt: kf ? runHTML(kf.fd,kf.i,c) : ''})); prev=it.m;
     if (kf) below(kf.fd,kf.i);
   }
+  if (!newDone) out.splice(3,0,NEWL);
   return out.join('');
 }
 function tlClass(dev, mode){
@@ -187,7 +190,9 @@ function anchorOf(dev, el){
   return {bottom:true};
 }
 function restore(dev, a){
-  const sc=SC(dev); if (!a || a.bottom){ sc.scrollTop=sc.scrollHeight; return; }
+  const sc=SC(dev);
+  if (!a){ const n=HOST(dev).querySelector(':scope > [data-id="new"]'); sc.scrollTop = n ? offY(n,sc) - (dev==='desk'?118:126) : sc.scrollHeight; return; }
+  if (a.bottom){ sc.scrollTop=sc.scrollHeight; return; }
   const g=HOST(dev).querySelector(`:scope > [data-id="${a.id}"]`); if (g) sc.scrollTop=offY(g,sc)-a.d; else sc.scrollTop=sc.scrollHeight;
 }
 function render(dev, keep=true, el){
@@ -206,7 +211,7 @@ function jumpTo(dev, id){
 }
 function pill(dev){
   const el=$(dev==='desk'?'djp':'mjp'), ui=UI[dev];
-  if (S.mode==='today'){ el.className='jp'; el.innerHTML='<b>26 new messages</b><span class="rest">· Jump</span>'; el.setAttribute('role','button'); el.onclick=()=>jumpTo(dev,'new'); return; }
+  if (S.mode==='today'){ el.className='jp'; el.innerHTML=`<b>${NEWN} new messages</b><span class="rest">· Jump</span>`; el.setAttribute('role','button'); el.onclick=()=>jumpTo(dev,'new'); return; }
   const L=forYouList(), asks=L.filter(x=>x.why==='Asks you').length;
   if (ui.step>=0 && L.length){
     ui.step=Math.min(ui.step, L.length-1); const it=L[ui.step];
@@ -218,7 +223,7 @@ function pill(dev){
   }
   ui.step=-1;
   const ment=L.find(x=>x.why!=='Asks you'), parts=[];
-  if (ment) parts.push(ment.why); if (asks) parts.push(`${asks} ask${asks>1?'s':''} for you`); parts.push('26 new');
+  if (ment) parts.push(ment.why); if (asks) parts.push(`${asks} ask${asks>1?'s':''} for you`); parts.push(NEWN+' new');
   el.className='jp'+(asks?' needs':''); el.setAttribute('role','button');
   el.innerHTML=`<span class="dot"></span><b>${esc(parts[0])}</b><span class="rest">· ${esc(parts.length>1?parts.slice(1).join(' · '):'Jump')}</span>`;
   el.onclick=()=>{ if (L.length){ ui.step=0; pill(dev); jumpTo(dev, L[0].id); } else jumpTo(dev,'new'); };
@@ -246,7 +251,7 @@ document.addEventListener('click', e=>{
     if (S.replies==='panel'){ ui.panel = ui.panel===fi ? null : fi; render(dev,true,b); }
     else { ui.runs.has(fi) ? ui.runs.delete(fi) : ui.runs.add(fi); render(dev,true,b); } }
   else if (a==='joins'){ ui.joins=!ui.joins; render(dev,true,b); }
-  else if (a==='first'){ jumpTo(dev,'m1'); }
+  else if (a==='first'){ jumpTo(dev,U); }
   else if (a==='hidecatch'){ catchHidden=true; renderAll(); }
   else if (a==='quote'){ const to=b.dataset.to; if (!jumpTo(dev,to)){ const fi=R.folds.findIndex(f=>f.ids.includes(to));
       if (fi>=0){ if (S.replies==='panel'){ ui.panel=fi; render(dev); } else { ui.runs.add(fi); render(dev); jumpTo(dev,to); } } } }
@@ -551,7 +556,7 @@ buildTweaks();
 $('desk').classList.toggle('collapsed', S.sidebar==='closed');
 chrome(); render('desk',false); render('mob',false); stats(); sync();
 // keep the newest messages in view once images settle
-addEventListener('load', ()=>{ for (const dev of ['desk','mob']){ const sc=SC(dev); if (sc.scrollHeight-sc.scrollTop-sc.clientHeight < 400) sc.scrollTop=sc.scrollHeight; } });
+addEventListener('load', ()=>{ for (const dev of ['desk','mob']) restore(dev, null); });   // images settled: open where you left off
 (function(){
   const fit=$('deskFit'), desk=$('desk');
   const run=()=>{ const w=Math.min(1440, fit.parentElement.clientWidth); const s=w/1440; desk.style.transform=`scale(${s})`; fit.style.width=w+'px'; fit.style.height=(1024*s)+'px'; };

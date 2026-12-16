@@ -18,26 +18,28 @@ When the library changes a component the timeline uses, update `v3/chat.css` (an
 
 Main bar: Tweaks (T), with the current version, style and theme above it, and Show (Both / Desktop / Phone). Version, Style and Theme live in Tweaks › View. Sidebar open / closed: button, or S / [. D flips the theme, I the room icons.
 
+Team defaults (Dec 16): Proposed, Light, Liquid glass, Inter 14 Tight, grouped 3:1 spacing, capped line length, hover on every message, agent tag first with grey names, tinted quotes under the answer, runs open inside the card, room icons off, group messages on. The room opens at the New line (unread from 9:31, `unreadFrom` in room.json).
+
 Tweaks (side panel on desktop, near-full-height bottom sheet on the phone that locks the page behind it), with a live preview at the top. All tweaks go in the URL when not default:
 
 | Key | Values (default first) |
 |---|---|
 | `width` | `720` · `full` (line-length cap on message text) |
-| `icons` | `on` · `off` (sidebar room marks) |
-| `group` | `off` · `on` (same sender within 15 min) |
+| `icons` | `off` · `on` (sidebar room marks) |
+| `group` | `on` · `off` (same sender within 15 min) |
 | `font` | `inter` · `lato` · `atkinson` · `plex` · `figtree` (timeline only) |
 | `size` | `s` · `m` · `l` = 14 / 15 / 16 (phone +1) |
-| `lead` | `std` · `tight` · `rel` = ±2px (14/22, 15/23, 16/24) |
+| `lead` | `tight` · `std` · `rel` = ±2px (14/22, 15/23, 16/24) |
 | `pgap` | `std` · `slack` |
 | `hover` | `all` · `people` · `off` (desktop) |
 | `avsq` | `circle` · `square` (agent avatars) |
 | `names` | `grey` · `ink` (agent names) |
 | `people` | `off` · `card` |
-| `quotes` | `outline` · `tint` |
+| `quotes` | `tint` · `outline` |
 | `qabove` | `show` · `hide` (quote when the parent is right above) |
 | `acks` | `msg` · `chip` (m17, m20, m26) |
 | `order` | `written` · `needs` (asks-you posts lead with what you need to do) |
-| `replies` | `below` · `card` · `panel` (how a folded agent run opens) |
+| `replies` | `card` · `below` · `panel` (how a folded agent run opens) |
 
 As today ignores the type and message tweaks: it shows the room as it ships.
 

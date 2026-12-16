@@ -344,3 +344,21 @@ body[data-theme="dark"]{
 .tl.sg.pgap .body>.li+.li{margin-top:2px}
 .tl.sg.pgap .body>.h+*{margin-top:2px}
 .tl.sg.pgap .body>*+.h{margin-top:16px}
+
+/* ---------- team defaults pass (Dec 16) ---------- */
+/* New runs the full width; Catch up sits right under it as a room-level banner, text capped for reading */
+.newl{padding-left:0;padding-right:0}
+.newl .line{padding-right:8px}
+.newl .line:before{margin-left:0}
+.catch{margin:0 8px;max-width:none}
+.catch .sum{max-width:var(--cap)}
+/* tinted quotes use the sidebar's colour (Background/Container) in both themes */
+body[data-theme] .tl.qtint{--c-qtint:var(--c-bg)}
+/* answer first, quote under it, reading "Replying to" */
+.quote .qh .rto{color:var(--c-tq);font-weight:400}
+/* for you: lighter blue group, the cards inside it a step darker blue (not grey) */
+.prop .grp.foryou .asks,.prop.qtint .grp.foryou .quote,.prop .grp.foryou .quote{background:var(--c-acch);box-shadow:none}
+.bub .grp.foryou>.row .mc{background:var(--c-acch)}
+.bub .grp.foryou .asks{background:var(--c-acc)}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
+.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
