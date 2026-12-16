@@ -5,12 +5,14 @@ body[data-theme="light"]{
   --c-line:#dcdad8;--c-subtle:#ededec;--c-hover:#f4f4f4;--c-acc:#f4f7fc;--c-acch:#e6ebf9;--c-nind:#465ec9;--c-nfill:#465ec9;--c-non:#ffffff;
   --c-ntext:#465ec9;--c-needc:#fcf5f3;--c-needl:#f6c5b1;--c-needm:#c5793c;--c-prim:#1b1919;--c-id:#354cac;--c-idon:#ffffff;--c-act:#1b1919;--c-acton:#ffffff;
   --c-shadow:0 2px 8px rgba(27,25,25,.08),0 0 0 1px rgba(27,25,25,.06);--c-bgh:#e7e6e5;--c-people:#f4f4f4;--c-qtint:#f4f4f4;
+  --c-fy:#f4f7fc;--c-fyc:#e6ebf9; /* proposed tokens ForYou/Container + ForYou/Card (light = Accent/Container + Accent/ContainerHover) */
 }
 body[data-theme="dark"]{
   --c-t1:#e7e6e5;--c-t2:#b7b2ad;--c-tq:#a29d99;--c-link:#addcff;--c-surf:#282624;--c-bg:#1b1919;--c-sv:#343231;--c-svon:#f4f4f4;
   --c-line:#4f4d4a;--c-subtle:#312f2d;--c-hover:#343231;--c-acc:#212b4e;--c-acch:#2d3c75;--c-nind:#addcff;--c-nfill:#addcff;--c-non:#0a185b;
   --c-ntext:#addcff;--c-needc:#27180f;--c-needl:#47250e;--c-needm:#f9a358;--c-prim:#f4f4f4;--c-id:#addcff;--c-idon:#1b1919;--c-act:#f4f4f4;--c-acton:#1b1919;
   --c-shadow:0 2px 10px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08);--c-bgh:#282624;--c-people:#1b1919;--c-qtint:#343231;
+  --c-fy:#2b3040;--c-fyc:#363c52; /* dark: a softer blue-grey step above the surface, instead of Accent/Container's navy #212b4e */
 }
 
 .tl{font-family:var(--font),"Inter",ui-sans-serif,system-ui,sans-serif;color:var(--c-t1);-webkit-font-smoothing:antialiased;
@@ -71,7 +73,7 @@ body[data-theme="dark"]{
 
 /* message groups */
 .grp{position:relative;display:flex;flex-direction:column;gap:8px;padding-bottom:2px}
-.grp.foryou{background:var(--c-acc);box-shadow:inset 2px 0 0 var(--c-nind);padding:8px 0}
+.grp.foryou{background:var(--c-fy);box-shadow:inset 2px 0 0 var(--c-nind);padding:8px 0}
 .row{position:relative;display:flex;gap:12px;padding:4px 8px;border-radius:4px}
 .mc{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;max-width:var(--cap)}
 .mh{display:flex;align-items:center;gap:6px;min-height:20px;flex-wrap:wrap}
@@ -96,7 +98,7 @@ body[data-theme="dark"]{
 /* hover follows a real pointer (chat.js adds .hv), so it works with an iPad trackpad and never sticks after a tap */
 .tl:not(.hv-off) .grp.hv>.row .tools{display:flex}
 .tl.hv-all .grp.hv,.tl.hv-people .grp.human.hv{background:var(--c-hover);border-radius:4px}
-.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:var(--c-acch);border-radius:0}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:var(--c-fyc);border-radius:0}
 .tl.hv-all .run .grp.hv{background:var(--c-surf)}
 .tl.ppl .grp.human:not(.foryou).hv{background:none}
 .tl.ppl .grp.human:not(.foryou).hv>.row{background:color-mix(in srgb,var(--c-people),var(--c-t1) 5%)}
@@ -279,7 +281,7 @@ body[data-theme="dark"]{
 /* phone long-press: same tint and action bar as desktop hover */
 .mob .grp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tl.hv-all .grp.lp,.tl.hv-people .grp.lp{background:var(--c-hover);border-radius:4px}
-.tl .grp.foryou.lp{background:var(--c-acch);border-radius:0}
+.tl .grp.foryou.lp{background:var(--c-fyc);border-radius:0}
 .tl.hv-people .grp.agent.lp:not(.foryou){background:none}
 .tl .grp.lp>.row .tools.lpbar{display:flex;top:-16px;right:8px}
 .tl .tools.lpbar button{width:36px;height:36px}
@@ -357,11 +359,11 @@ body[data-theme] .tl.qtint{--c-qtint:var(--c-bg)}
 /* answer first, quote under it, reading "Replying to" */
 .quote .qh .rto{color:var(--c-tq);font-weight:400}
 /* for you: lighter blue group, the cards inside it a step darker blue (not grey) */
-.prop .grp.foryou .asks,.prop.qtint .grp.foryou .quote,.prop .grp.foryou .quote{background:var(--c-acch);box-shadow:none}
-.bub .grp.foryou>.row .mc{background:var(--c-acch)}
-.bub .grp.foryou .asks{background:var(--c-acc)}
-.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
-.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
+.prop .grp.foryou .asks,.prop.qtint .grp.foryou .quote,.prop .grp.foryou .quote{background:var(--c-fyc);box-shadow:none}
+.bub .grp.foryou>.row .mc{background:var(--c-fyc)}
+.bub .grp.foryou .asks{background:var(--c-fy)}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:color-mix(in srgb,var(--c-fy),var(--c-fyc) 45%)}
+.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-fy),var(--c-fyc) 45%)}
 
 /* ---------- Dec 16 follow-ups ---------- */
 .catch{margin:0}                                   /* flush with the New line */
@@ -369,10 +371,10 @@ body[data-theme] .tl.qtint{--c-qtint:var(--c-bg)}
 .tl{--bleedL:0px;--bleedR:0px}
 #dtl{--bleedL:24px;--bleedR:34px}
 .prop .grp.foryou{margin-left:calc(-1 * var(--bleedL));margin-right:calc(-1 * var(--bleedR));padding-left:var(--bleedL);padding-right:var(--bleedR);
-  background:var(--c-acc)}
+  background:var(--c-fy)}
 .prop.sg .grp.foryou{padding-top:12px;padding-bottom:20px}
 .prop.sg .grp.foryou + .grp{margin-top:-4px}
-.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv,.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv,.tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-fy),var(--c-fyc) 45%)}
 /* run avatar stack */
 .runrow{padding-top:0;padding-bottom:0}
 .avstack{position:relative;width:36px;height:36px;flex:none}
