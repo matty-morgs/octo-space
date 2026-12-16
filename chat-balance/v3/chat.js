@@ -14,7 +14,7 @@ const SIZE = {s:14,m:15,l:16}, LH = {s:22,m:23,l:24}, LEAD = {tight:-2,std:0,rel
 const VIEW = {desk:854, mob:722};
 // the team defaults (Matt's calls, Dec 16)
 const DEFAULTS = {space:'grouped',font:'inter',size:'s',lead:'tight',pgap:'std',width:'720',icons:'off',group:'on',hover:'all',
-  avsq:'circle',names:'grey',people:'off',quotes:'tint',qabove:'show',acks:'msg',order:'written',replies:'card'};
+  avsq:'square',names:'grey',people:'off',quotes:'tint',qabove:'show',acks:'msg',order:'written',replies:'card'};
 const BASE = {mode:'proposed',glass:'liquid',theme:'light',sidebar:'open',show:'both'};
 const S = Object.assign({}, BASE, DEFAULTS);
 const q = new URLSearchParams(location.search); for (const k of Object.keys(S)) if (q.get(k)) S[k]=q.get(k);
@@ -103,10 +103,10 @@ function threadMsgs(fd, c, thread){
   let prev = fd.keepFirst ? byId[fd.ids[0]] : byId[byId[fd.ids[0]].replyTo] || null;
   return runList(fd).map(({m,chips})=>{ const h=msgHTML(m,{...c,prev,thread,chips}); prev=m; return h; }).join('');
 }
-function runHTML(fd, fi, c){
+function runHTML(fd, fi, c, stacked){
   const ids = fd.keepFirst ? fd.ids.slice(1) : fd.ids, n=ids.length, noun = fd.keepFirst?'replies':'messages';
   const panel = S.replies==='panel', open = panel ? c.ui.panel===fi : c.ui.runs.has(fi), inCard = open && S.replies==='card';
-  const faces = `<span class="faces">${[...new Set(ids.map(id=>byId[id].who))].slice(0,4).map(w=>av(w)).join('')}</span>`;
+  const faces = stacked ? '' : `<span class="faces">${[...new Set(ids.map(id=>byId[id].who))].slice(0,4).map(w=>av(w)).join('')}</span>`;
   const tog = panel
     ? `<button class="tog" data-act="run" data-run="${fi}" aria-expanded="${open}">${ic(open?'sidebar-simple':'caret-right')}${open?'Open in the thread panel':`Show ${n} ${noun}`}</button>`
     : `<button class="tog" data-act="run" data-run="${fi}" aria-expanded="${open}">${ic(open?'caret-up':'caret-down')}${open?'Hide':'Show'} ${n} ${noun}</button>`;
@@ -115,6 +115,12 @@ function runHTML(fd, fi, c){
     ? `<div class="who">${faces}<span>${esc(fd.meta)}</span>${hideTop}</div><div class="whot">${esc(fd.who)}</div><div class="ended"><em>Ended</em>${esc(fd.ended)}</div>`
     : `<div class="who">${faces}<b>${esc(fd.who)}</b><span>${esc(fd.meta)}</span>${hideTop}</div><div class="ended"><em>Ended:</em>${esc(fd.ended)}</div>`;
   return `<div class="run${inCard?' open-in':''}${open&&panel?' active':''}" data-run="${fi}">${head}${inCard?`<div class="thread">${threadMsgs(fd,c,true)}</div>`:''}${tog}</div>`;
+}
+// a run gets an avatar like any message: three faces in a tight triangle (two on a diagonal when only two took part)
+function runStack(fd){
+  const who=[...new Set((fd.keepFirst?fd.ids.slice(1):fd.ids).map(id=>byId[id].who))];
+  const n = Math.min(3, who.length), sz = n===3 ? 22 : 24;
+  return `<span class="avstack n${n}" title="${esc(who.join(', '))}">${who.slice(0,n).map(w=>av(w,sz)).join('')}</span>`;
 }
 function introHTML(c){
   const inv = (c.mode==='today' || c.dev==='mob') ? `<div class="inv"><button class="invite">${ic('user-plus')}Invite people</button></div>` : '';
@@ -143,7 +149,7 @@ function tlHTML(c){
   const below = (fd,i) => { if (S.replies==='below' && c.ui.runs.has(i)){ out.push(threadMsgs(fd,c,false)); prev=byId[fd.ids[fd.ids.length-1]]; return true; } return false; };
   for (const it of list){
     if (!newDone && ((it.m && it.m.id===U) || (it.run && it.run.fd.ids.includes(U)))){ out.push(NEWL); newDone = true; prev = null; }
-    if (it.run){ out.push(`<div class="grp runwrap" data-id="run${it.run.i}"><div class="att">${runHTML(it.run.fd,it.run.i,c)}</div></div>`);
+    if (it.run){ out.push(`<div class="grp runwrap" data-id="run${it.run.i}"><div class="row runrow">${runStack(it.run.fd)}<div class="mc">${runHTML(it.run.fd,it.run.i,c,true)}</div></div></div>`);
       if (!below(it.run.fd,it.run.i)) prev=null; continue; }
     const kf = keepFold[it.m.id];
     out.push(msgHTML(it.m, {...c, prev, chips:it.chips, runAtt: kf ? runHTML(kf.fd,kf.i,c) : ''})); prev=it.m;
@@ -295,7 +301,7 @@ function stats(){
   clearTimeout(stats.t); stats.t=setTimeout(()=>{
     const box=$('measure'), res={};
     for (const dev of ['desk','mob']) for (const mode of ['today','proposed','bubbles']){
-      box.style.width = (dev==='desk' ? (SC('desk').clientWidth||1039) : 400)+'px';
+      box.style.width = (dev==='desk' ? (HOST('desk').clientWidth||1039) : 400)+'px';
       box.innerHTML = `<div class="${tlClass(dev,mode)}" style="${tlStyle(dev,mode)}">${tlHTML({dev,mode,ui:blankUI()})}</div>`;
       clampAll(box, blankUI()); res[dev+mode] = ((box.firstElementChild.offsetHeight + (dev==='desk'?88:115)) / VIEW[dev]).toFixed(1);
     }

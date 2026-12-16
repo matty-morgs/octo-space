@@ -362,3 +362,25 @@ body[data-theme] .tl.qtint{--c-qtint:var(--c-bg)}
 .bub .grp.foryou .asks{background:var(--c-acc)}
 .tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
 .tl .grp.foryou.lp{background:color-mix(in srgb,var(--c-acc),var(--c-acch) 45%)}
+
+/* ---------- Dec 16 follow-ups ---------- */
+.catch{margin:0}                                   /* flush with the New line */
+/* highlights run edge to edge of the chat, lighter, with the top and bottom visibly even */
+.tl{--bleedL:0px;--bleedR:0px}
+#dtl{--bleedL:24px;--bleedR:34px}
+.prop .grp.foryou{margin-left:calc(-1 * var(--bleedL));margin-right:calc(-1 * var(--bleedR));padding-left:var(--bleedL);padding-right:var(--bleedR);
+  background:color-mix(in srgb,var(--c-acc) 55%,var(--c-surf))}
+.prop.sg .grp.foryou{padding-top:12px;padding-bottom:20px}
+.prop.sg .grp.foryou + .grp{margin-top:-4px}
+.tl.hv-all .grp.foryou.hv,.tl.hv-people .grp.foryou.human.hv,.tl .grp.foryou.lp{background:var(--c-acc)}
+/* run avatar stack */
+.runrow{padding-top:0;padding-bottom:0}
+.avstack{position:relative;width:36px;height:36px;flex:none}
+.avstack>.av{position:absolute}
+.avstack.n2>.av:nth-child(1){left:0;top:0}
+.avstack.n2>.av:nth-child(2){left:12px;top:12px}
+.avstack.n3>.av:nth-child(1){left:0;top:1px}
+.avstack.n3>.av:nth-child(2){left:14px;top:1px}
+.avstack.n3>.av:nth-child(3){left:7px;top:14px}
+.avstack>.av{border-radius:50%;box-shadow:0 0 0 2px var(--c-surf)}
+.sq .avstack>.av.ag{border-radius:5px;overflow:hidden}
