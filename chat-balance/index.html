@@ -81,6 +81,13 @@ a{color:inherit}
 .liquid .sidebar .lg,.liquid .sb.liq,.liquid .rail .lg,.liquid .rail img.liq,.liquid #sideToggle,.liquid .cap.sbpill{display:none}
 .liquid .sb.reg{display:flex}
 .liquid .rail img.reg,.liquid #sideOpen{display:block}
+/* Liquid glass: no card, the chat runs edge to edge next to the flat sidebar (like Claude) */
+.liquid .panel{top:0;width:1097px;height:1024px;border-radius:0;box-shadow:none}
+.liquid .desk.collapsed .panel{width:1376px}
+.liquid .panel::after{display:none}
+/* Standard: messages fade out over 24px above the composer instead of cutting off */
+.panel .scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
+.liquid .panel .scroll{-webkit-mask-image:none;mask-image:none}
 .sidebar .lg,.rail .lg{background:var(--side-glass)}
 .desk-fit{position:relative}
 .desk{position:relative;width:1440px;height:1024px;background:var(--canvas);border-radius:16px;overflow:hidden;box-shadow:var(--page-shadow);transform-origin:top left;flex:none;--ease:cubic-bezier(.32,.72,0,1);--dur:.24s}
@@ -100,19 +107,19 @@ a{color:inherit}
 #dtl{margin:0 34px 0 24px}
 .desk.thopen .panel .scroll{right:440px}
 .desk.thopen .compbox,.desk.thopen .comp.r{right:472px}
-.liquid .panel .scroll{height:1008px}
+.liquid .panel .scroll{height:1024px}
 .scroll .pad{height:88px}
-.panel .scroll .tail{height:0}
+.panel .scroll .tail{height:20px}
 .liquid .panel .scroll .tail{height:140px}
 .hdr{position:absolute;left:0;top:0;right:0;height:65px;background:var(--surface);border-bottom:1px solid var(--c-subtle);box-sizing:border-box}   /* header divider (Border/Subtle) in Standard */
 .panel .strip{height:72px;--solid:62%}   /* solid to about 45px (most of the pill height), fading out just under the pills, so text never reads through them (dev review, Dec 16) */
 .r0{right:0}
 .cap{border-radius:24px;height:48px;top:8px}
 .compbox{position:absolute;left:24px;right:32px;top:864px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-.liquid .compbox{top:878px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+.liquid .compbox{top:894px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
 .comp{top:864px}
-.liquid .comp{top:878px}
+.liquid .comp{top:894px}
 .comp.r{right:32px}
 .hint{left:24px;top:982px}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
