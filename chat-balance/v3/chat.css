@@ -311,6 +311,7 @@ body[data-theme="dark"]{
 .sav{width:32px;height:32px;flex:none;border-radius:50%;overflow:hidden;display:block}
 .sav img{width:100%;height:100%;display:block;object-fit:cover}
 .sav.room{border-radius:7px}
+.sav.ag{border-radius:6px}.sav.ag img{transform:scale(1.48)}   /* agents are rounded squares in the sidebar too (library Avatar Shape=Square, 20% of 32) */
 .sav.ic{border-radius:0;display:grid;place-items:center;color:var(--c-t2)}
 .sav.ic .ph{font-size:16px}
 .sav .me{width:24px;height:24px;border-radius:50%;background:#d1e0fa;color:#343231;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center}

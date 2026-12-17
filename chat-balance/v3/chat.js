@@ -334,7 +334,7 @@ const SB = [
 ];
 function navHTML(liq){
   const avs = (name,kind,art) => kind==='room' ? `<span class="sav room"><img src="v3/av/room_${art}.png" alt=""></span>`
-    : kind==='agent' ? `<span class="sav"><img src="v3/av/art_${art}.png" alt=""></span>` : `<span class="sav"><img src="v3/av/${PHOTO[name]}.png" alt=""></span>`;
+    : kind==='agent' ? `<span class="sav ag"><img src="v3/av/art_${art}.png" alt=""></span>` : `<span class="sav"><img src="v3/av/${PHOTO[name]}.png" alt=""></span>`;
   const row = ([name,kind,art,o={}]) => `<a class="srow${o.sel?' sel':''}${o.bold?' unread':''}${o.med?' med':''}${kind==='room'?' isroom':''}" href="#" ${o.sel?'aria-current="page"':''} onclick="return false">${avs(name,kind,art)}<span class="sn">${esc(name)}</span>${o.count?`<span class="sbadge">${o.count}</span>`:''}${o.dot?'<span class="sdot" aria-label="unread"></span>':''}</a>`;
   return `<div class="sws">${LOGO}<span class="ssp"></span><button class="sib" title="Notifications" aria-label="Notifications">${ic('bell')}</button><button class="sib" title="New" aria-label="New">${ic('plus')}</button>${liq?'':`<button class="sib" id="sideClose" title="Collapse sidebar" aria-label="Collapse sidebar">${ic('sidebar-simple')}</button>`}</div>`
     + `<div class="ssearch">${ic('magnifying-glass')}<span>Find anything</span><kbd>⌘ K</kbd></div>`
