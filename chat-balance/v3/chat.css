@@ -236,8 +236,8 @@ body[data-theme="dark"]{
 .thpanel .th-h button:hover{background:var(--c-hover)}
 .thpanel .th-b{flex:1;overflow-y:auto;padding:16px 8px 24px;scrollbar-width:thin}
 .thpanel .tl{gap:16px}
-.desk .thpanel{top:64px;right:0;bottom:0;width:440px;box-shadow:-1px 0 0 var(--c-subtle),-12px 0 32px rgba(27,25,25,.06);animation:thIn .22s cubic-bezier(.32,.72,0,1)}
-.liquid .desk .thpanel{top:64px;right:8px;bottom:8px;border-radius:16px;background:var(--side-glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+.desk .thpanel{top:73px;right:9px;bottom:9px;width:440px;border-bottom-right-radius:7px;box-shadow:-1px 0 0 var(--c-subtle),-12px 0 32px rgba(27,25,25,.06);animation:thIn .22s cubic-bezier(.32,.72,0,1)}
+.liquid .desk .thpanel{top:72px;right:16px;bottom:16px;border-radius:16px;background:var(--side-glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
   box-shadow:inset 0 0 0 1px var(--glass-line),0 8px 32px var(--glass-shadow)}
 .phone .thpanel{inset:0;z-index:20;animation:thInM .26s cubic-bezier(.32,.72,0,1)}
 .phone .thpanel .th-h{align-items:center}

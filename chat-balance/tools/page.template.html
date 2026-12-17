@@ -76,10 +76,11 @@ a{color:inherit}
 
 /* ---------- desktop ---------- */
 .content{position:absolute;left:0;top:0;right:0;bottom:0;transition:left var(--dur) var(--ease)}
-.liquid .desk{background:var(--surface)}
-.liquid .panel,.liquid .desk.collapsed .panel{left:0;top:0;width:1440px;height:1024px;border-radius:0;box-shadow:none;transition:none}
-.liquid .content{left:343px}
-.liquid .desk.collapsed .content{left:64px}
+/* shell (Dec 17, from Figma P3 2348:1399): flat sidebar on Background/Container, chat in an inset white panel
+   (8px from the edges, radius 8, 1px hairline, soft shadow). Same shell in Standard and Liquid glass. */
+.liquid .sidebar .lg,.liquid .sb.liq,.liquid .rail .lg,.liquid .rail img.liq,.liquid #sideToggle,.liquid .cap.sbpill{display:none}
+.liquid .sb.reg{display:flex}
+.liquid .rail img.reg,.liquid #sideOpen{display:block}
 .sidebar .lg,.rail .lg{background:var(--side-glass)}
 .desk-fit{position:relative}
 .desk{position:relative;width:1440px;height:1024px;background:var(--canvas);border-radius:16px;overflow:hidden;box-shadow:var(--page-shadow);transform-origin:top left;flex:none;--ease:cubic-bezier(.32,.72,0,1);--dur:.24s}
@@ -90,28 +91,30 @@ a{color:inherit}
 .rail{position:absolute;left:0;top:0;width:64px;height:1024px;z-index:2;opacity:0;transform:translateX(-12px);pointer-events:none;transition:opacity .14s ease,transform .14s ease}
 .desk.collapsed .rail{opacity:1;transform:none;pointer-events:auto;transition:opacity .18s ease .1s,transform .18s var(--ease) .1s}
 .rail .lg{left:6px;top:8px;width:52px;height:1008px;border-radius:16px}
-.panel{position:absolute;left:343px;top:0;width:1097px;height:1024px;overflow:hidden;background:var(--surface);z-index:1;
+.panel{position:absolute;left:343px;top:8px;width:1089px;height:1008px;overflow:hidden;background:var(--surface);z-index:1;border-radius:8px;
+  box-shadow:0 1px 2px rgba(27,25,25,.05),0 4px 12px rgba(27,25,25,.08);
   transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
-.desk.collapsed .panel{left:64px;width:1376px}
-.panel .scroll{left:0;right:0;top:0;height:872px}
+.panel::after{content:"";position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--c-subtle);pointer-events:none;z-index:9}
+.desk.collapsed .panel{left:64px;width:1368px}
+.panel .scroll{left:0;right:0;top:0;height:864px}
 #dtl{margin:0 34px 0 24px}
 .desk.thopen .panel .scroll{right:440px}
 .desk.thopen .compbox,.desk.thopen .comp.r{right:472px}
-.liquid .panel .scroll{height:1024px}
+.liquid .panel .scroll{height:1008px}
 .scroll .pad{height:88px}
 .panel .scroll .tail{height:0}
 .liquid .panel .scroll .tail{height:140px}
-.hdr{position:absolute;left:0;top:0;right:0;height:64px;background:var(--surface)}
+.hdr{position:absolute;left:0;top:0;right:0;height:65px;background:var(--surface);border-bottom:1px solid var(--c-subtle);box-sizing:border-box}   /* header divider (Border/Subtle) in Standard */
 .panel .strip{height:72px;--solid:62%}   /* solid to about 45px (most of the pill height), fading out just under the pills, so text never reads through them (dev review, Dec 16) */
 .r0{right:0}
 .cap{border-radius:24px;height:48px;top:8px}
-.compbox{position:absolute;left:24px;right:32px;top:872px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-.liquid .compbox{top:894px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+.compbox{position:absolute;left:24px;right:32px;top:864px;height:114px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.liquid .compbox{top:878px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   box-shadow:inset 0 0 0 1px var(--glass-line),inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-line),0 4px 16px var(--glass-shadow)}
-.comp{top:872px}
-.liquid .comp{top:894px}
+.comp{top:864px}
+.liquid .comp{top:878px}
 .comp.r{right:32px}
-.hint{left:24px;top:990px}
+.hint{left:24px;top:982px}
 #sideOpen{left:16px;top:58px;width:32px;height:32px}
 #sideToggle{left:12px;top:8px;width:48px;height:48px;border-radius:24px}
 .sw button,.twbtn,.tw-head button{touch-action:manipulation}
@@ -267,11 +270,11 @@ body.locked{position:fixed;left:0;right:0;overflow:hidden}
           <img class="layer reg" data-k="hdr_std_l" style="left:0;top:0" width="680" height="64" alt="">
           <img class="layer reg r0" data-k="hdr_std_r" style="top:0" width="417" height="64" alt="">
           <div class="strip liq"></div>
-          <div class="lg liq cap" style="left:12px;width:48px"></div>
-          <div class="lg liq cap" style="left:68px;width:444px"></div>
+          <div class="lg liq cap sbpill" style="left:12px;width:48px"></div>
+          <div class="lg liq cap" style="left:12px;width:444px"></div>
           <div class="lg liq cap" style="right:263px;width:158px"></div>
           <div class="lg liq cap" style="right:12px;width:243px"></div>
-          <img class="layer liq" data-k="hdr_liq_l" style="left:0;top:0" width="525" height="64" alt="">
+          <img class="layer liq" data-k="hdr_liq_l" style="left:-56px;top:0;clip-path:inset(0 0 0 56px)" width="525" height="64" alt="">
           <img class="layer liq r0" data-k="hdr_liq_r" style="top:0" width="429" height="64" alt="">
           <button class="hit liq" id="sideToggle" aria-label="Collapse sidebar" title="Collapse sidebar"></button>
           <div class="jp" id="djp" tabindex="0"></div>
